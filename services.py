@@ -138,6 +138,43 @@ def get_experiments():
     return json.loads((ROOT / "experiments.json").read_text(encoding="utf-8"))
 
 
+def get_activity_benchmark():
+    """Results for typing mismatches and annotated CPU windows."""
+    from activity_models import get_activity_benchmark as benchmark
+    return benchmark()
+
+
+def analyze_behavior(kind, values, reference=None):
+    """Score supplied numeric timings or CPU history, without collecting telemetry."""
+    from activity_models import analyze_behavior as predict
+    return predict(kind, values, reference)
+
+
+def review_incident(flow, activity_csv=None, observations=(), *, network_policy="balanced"):
+    """One recorded flow plus optional pseudonymous, time-aligned evidence."""
+    from correlation import correlate
+    if (not isinstance(flow, dict) or not {"observed_at", "record"} <= set(flow)
+            or set(flow) - {"observed_at", "record", "host", "user"}):
+        raise ValueError("Provide observed_at and record with optional host and user.")
+    record = flow["record"]
+    if isinstance(record, dict) and set(record) == set(EXTENDED_FEATURES):
+        network = analyze_extended(record, policy=network_policy)
+    else:
+        if network_policy != "balanced":
+            raise ValueError("Only extended eight-field records support another cutoff.")
+        network = analyze_reupload(record)
+    return correlate(flow, network, activity_csv, observations)
+
+
+def get_incident_demo():
+    """The flow and its association with both activity windows are synthetic."""
+    demo = get_activity_demo()
+    flow = dict(observed_at="2026-01-01T06:22:00Z", host="demo-host", user="demo-user",
+                record=dict(dur=.25, spkts=10, sbytes=840, rate=76.))
+    return dict(demo=True, source="Synthetic correlation walkthrough",
+                incident=review_incident(flow, demo["csv"]))
+
+
 def get_extended_results():
     """Recorded eight-field benchmarks. Each holdout uses separately fitted models."""
     from prepare_unsw import PARTS

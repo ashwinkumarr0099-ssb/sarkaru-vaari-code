@@ -10,6 +10,7 @@ import hashlib
 from activity import analyze_activity, analyze_activity_csv, get_activity_demo
 
 FEATURES = ("dur", "spkts", "sbytes", "rate")
+EXTENDED_FEATURES = FEATURES + ("dpkts", "dbytes", "sttl", "ct_dst_sport_ltm")
 MODELS = ("Quantum VQC", "Logistic Regression", "Random Forest")
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("QSHIELD_DATA", ROOT / "data"))
@@ -135,6 +136,54 @@ def get_replay(limit=10):
 def get_experiments():
     """Offline UNSW-NB15 comparison, independent of live replay/demo mode."""
     return json.loads((ROOT / "experiments.json").read_text(encoding="utf-8"))
+
+
+def get_extended_results():
+    """Recorded eight-field benchmarks. Each holdout uses separately fitted models."""
+    from prepare_unsw import PARTS
+    report = json.loads((ROOT / "extended_results.json").read_text(encoding="utf-8"))
+    if report["features"] != list(EXTENDED_FEATURES) or report["sha256"] != [p[-1] for p in PARTS]:
+        raise ValueError("Extended benchmark data or feature order mismatch")
+    return report
+
+
+def _extended_values(record):
+    if not isinstance(record, dict) or set(record) != set(EXTENDED_FEATURES):
+        raise ValueError("Provide exactly " + ", ".join(EXTENDED_FEATURES) + ".")
+    values = _validate({k: record[k] for k in FEATURES})
+    for key in EXTENDED_FEATURES[len(FEATURES):]:
+        try:
+            value = float(record[key])
+        except (TypeError, ValueError, OverflowError):
+            raise ValueError(f"Invalid number for {key}.") from None
+        if isinstance(record[key], bool) or not value.is_integer() or value < 0:
+            raise ValueError(f"{key} must be a nonnegative whole number.")
+        if key == "sttl" and value > 255:
+            raise ValueError("sttl must be between 0 and 255.")
+        values.append(value)
+    return values
+
+
+def analyze_extended(record, policy="balanced"):
+    """Score a complete eight-field connection with the standard extended VQC."""
+    if policy not in ("balanced", "conservative"):
+        raise ValueError("Choose balanced or conservative.")
+    values = _extended_values(record)
+    report = get_extended_results()
+    weights = (ROOT / "extended_vqc.json").read_bytes()
+    if hashlib.sha256(weights).hexdigest() != report["checkpoint_sha256"]:
+        raise ValueError("Extended checkpoint does not match the benchmark.")
+    checkpoint = json.loads(weights)
+    if (checkpoint["features"] != report["features"] or checkpoint["sha256"] != report["sha256"]
+            or not checkpoint["entangled"]):
+        raise ValueError("Unexpected extended checkpoint configuration.")
+    import numpy as np
+    import qshield_reupload as qr
+    cutoff = report["standard"]["models"]["VQC ring"][policy]["threshold"]
+    start = perf_counter()
+    encoded = qr.encode(np.array([values]), checkpoint["knots"])
+    score = float(qr.evaluate(qr.restore(checkpoint), encoded)[0][0])
+    return dict(_result("Extended VQC ring", score, cutoff, start), policy=policy)
 
 
 def _checkpoint():

@@ -20,12 +20,13 @@ class UnifiedBackend(unittest.TestCase):
         with TemporaryDirectory() as empty, patch.object(api, "DATA", Path(empty)), \
                 patch.object(api, "_fit", side_effect=AssertionError("unexpected training")):
             result = check_backend()
-            self.assertEqual(len(result["network_checks"]), 5)
+            self.assertEqual(len(result["network_checks"]), 9)
             self.assertEqual(result["status"], "ok")
 
     def test_explanations_match_each_policy(self):
         for schema in api.get_network_options()["schemas"]:
-            row = {name: FULL[name] for name in schema["features"]}
+            fixture = dict(FULL, dttl=252, tcprtt=.055643, ct_dst_src_ltm=2, ct_srv_dst=3)
+            row = {name: fixture[name] for name in schema["features"]}
             for policy in schema["policies"]:
                 with self.subTest(fields=len(row), policy=policy):
                     r = api.predict_network(row, policy, explain=True)

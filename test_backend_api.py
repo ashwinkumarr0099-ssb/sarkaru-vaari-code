@@ -59,7 +59,7 @@ class LocalAPI(unittest.TestCase):
     def test_reports(self):
         self.assertEqual(self.request("health")["status"], "ok")
         self.assertEqual(self.request("network/options"), services.get_network_options())
-        for name in ("network", "activity", "cpu", "robustness"):
+        for name in ("network", "activity", "cpu", "robustness", "context"):
             self.assertTrue(self.request("benchmarks/" + name))
 
     def test_network(self):
@@ -80,6 +80,12 @@ class LocalAPI(unittest.TestCase):
         self.assertFalse(result["identifiers_included"])
         self.assertNotIn("demo-user", json.dumps(result))
         self.assertNotIn("demo-host", json.dumps(result))
+        advisory = self.request("network/novelty", dict(record=RECORD))
+        grouped = self.request("incidents", dict(flows=[flow, flow], activity_csv=text,
+                                                  network_policy="auto", include_novelty=True))
+        self.assertEqual(grouped["results"][0]["novelty"], advisory)
+        self.assertEqual(grouped["alerts"][0]["indices"], [1, 2])
+        self.assertNotIn("demo-user", json.dumps(grouped))
 
     def test_behavior_and_cpu(self):
         start = datetime(2026, 1, 1, tzinfo=timezone.utc)

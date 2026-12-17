@@ -39,11 +39,14 @@ logging. Do not send raw credentials, packet captures or identifying data.
 | GET /health | Process status and interface version |
 | GET /network/options | Supported input fields and policies |
 | GET /benchmarks/network | Standard network comparisons |
+| GET /benchmarks/context | Matched twelve-field comparisons, eight-field controls and novelty results |
 | GET /benchmarks/robustness | Known-family errors and separate withheld-family results |
 | GET /benchmarks/activity | Typing and CPU comparisons |
 | GET /benchmarks/cpu | CPU alert policy tests |
 | POST /network | record, optional policy, explain and reference |
 | POST /network/csv | content as CSV text, optional policy |
+| POST /network/novelty | record with eight or twelve fields. Returns advisory distance from normal training profiles |
+| POST /incidents | flows, optional activity_csv, network_policy and include_novelty. Groups repeated flags and omits pseudonyms |
 | POST /activity/csv | content as CSV text per [ACTIVITY.md](ACTIVITY.md). Results include supplied pseudonyms |
 | POST /behavior | kind and values, plus reference for typing per [BEHAVIOR.md](BEHAVIOR.md) |
 | POST /cpu | readings and optional policy per [CPU.md](CPU.md) |
@@ -58,7 +61,7 @@ interface on a temporary loopback port and test CSV import.
 ## Network CSV and evaluation
 
 Use `services.analyze_network_csv(content, policy="auto")` for UTF-8 bytes or
-text up to 5 MB and 10,000 rows. Supply four or eight numeric columns in any
+text up to 5 MB and 10,000 rows. Supply four, eight or twelve numeric columns in any
 order. Remove identifiers, timestamps, attack categories and labels. Both
 examples below use synthetic values in the eight-column format.
 
@@ -93,7 +96,7 @@ python check_backend.py
 python -m unittest test_backend -v
 ```
 
-The first command exercises five network configurations, verifies score
+The first command exercises nine network configurations, verifies score
 explanations, joins synthetic activity, runs CPU and typing inference, and
 checks the redacted export. Its Critical result is a synthetic demonstration.
 The full suite also tests the existing backup dashboard when those local
@@ -121,17 +124,22 @@ print(p["explanation"]["contributions"])
 | Eight | conservative | Extended VQC with a stricter cutoff |
 | Eight | hybrid | Hybrid targeting 95% validation recall |
 | Eight | hybrid_recall or auto | Hybrid targeting 96% validation recall |
+| Eight | hybrid_quiet | Same hybrid with a 5% validation false-positive budget |
+| Twelve | balanced | Context hybrid at maximum validation balanced accuracy |
+| Twelve | hybrid_recall or auto | Context hybrid targeting 96% validation recall |
+| Twelve | hybrid_quiet | Context hybrid with a 5% validation false-positive budget |
 
 The default remains `balanced`. Use `auto` explicitly to select by field count.
 It never fills in missing data or falls back after a model error. The returned
 policy is the resolved setting. The four fields are dur, spkts, sbytes and
-rate. Additional fields are specified in [EXTENDED.md](EXTENDED.md).
+rate. Additional fields are specified in [EXTENDED.md](EXTENDED.md) and
+[CONTEXT.md](CONTEXT.md). Validation targets can change substantially on new data.
 The decision is Attack when the model score meets or exceeds the selected
 cutoff. Inference timing excludes model loading and optional explanation.
 Scores are uncalibrated.
 
 When requested, the explanation uses the same model and exact single-reference
-Shapley attribution over 16 or 256 subsets. The hybrid recomputes its quantum
+Shapley attribution over 16, 256 or 4,096 subsets. The hybrid recomputes its quantum
 features for each subset before evaluating the fitted trees. The reference
 is normal training record 3206. Supply a same-schema `reference` with
 `explain=True` to change it. Signed effects sum to the score minus reference

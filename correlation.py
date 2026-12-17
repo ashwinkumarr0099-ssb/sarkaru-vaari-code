@@ -52,13 +52,52 @@ def _id(value):
     return value.strip()
 
 
-def correlate(flow, network, activity_csv, observations):
-    """After the interval closes, associate same-entity evidence with one flow."""
+def flow_context(flow):
+    if (not isinstance(flow, dict) or not {"observed_at", "record"} <= set(flow)
+            or set(flow) - {"observed_at", "record", "host", "user"}):
+        raise ValueError("Provide observed_at and record with optional host and user.")
     stamp = _utc(flow["observed_at"])
     start = stamp.replace(minute=stamp.minute // 15 * 15, second=0, microsecond=0)
     end = start + timedelta(minutes=15)
     entities = {kind: _id(flow[key]) for kind, key in (("user", "user"), ("system", "host"))
                 if key in flow}
+    return stamp, start, end, entities
+
+
+def group_reviews(contexts, batch, windows, advisories):
+    """Group repeated flags only within the same user, host, interval and evidence."""
+    lookup = {(r["kind"], r["entity"], r["start"]): r for r in windows}
+    groups, rows = {}, []
+    for i, ((stamp, start, _, entities), network) in enumerate(
+            zip(contexts, batch["results"], strict=True), 1):
+        when = start.isoformat()
+        matches = [lookup[key] for kind, entity in entities.items()
+                   if (key := (kind, entity, when)) in lookup]
+        status = assess(network, matches, [])
+        row = dict(index=i, observed_at=stamp.isoformat(), score=network["score"],
+                   prediction=network["prediction"], **status)
+        if advisories is not None:
+            row["novelty"] = advisories[i-1]
+        rows.append(row)
+        if not status["flagged_count"]:
+            continue
+        # With no complete entity pair we cannot establish that flows are related.
+        key = (when, entities.get("user"), entities.get("system"),
+               tuple(status["flagged_sources"]), i if len(entities) < 2 else None)
+        group = groups.setdefault(key, dict(start=when, priority=status["priority"],
+                                            reasons=status["reasons"], indices=[], peak_score=0.))
+        group["indices"].append(i)
+        group["peak_score"] = max(group["peak_score"], row["score"])
+    alerts = sorted(groups.values(), key=lambda g: (-PRIORITIES.index(g["priority"]), g["start"]))
+    count = sum(len(g["indices"]) for g in alerts)
+    return dict(model=batch["model"], policy=batch["policy"], threshold=batch["threshold"],
+                total=len(rows), flagged_flows=count, grouped_alerts=len(alerts),
+                identifiers_included=False, alerts=alerts, results=rows)
+
+
+def correlate(flow, network, activity_csv, observations):
+    """After the interval closes, associate same-entity evidence with one flow."""
+    stamp, start, end, entities = flow_context(flow)
     windows = [] if activity_csv is None else analyze_activity_csv(activity_csv)
     matches = [row for row in windows if entities.get(row["kind"]) == row["entity"]
                and _utc(row["start"]) == start]

@@ -24,6 +24,8 @@ def _review(**kwargs):
 POSTS = {
     "network": (services.predict_network, {"record"}, {"policy", "explain", "reference"}),
     "network/csv": (services.analyze_network_csv, {"content"}, {"policy"}),
+    "network/novelty": (services.review_novelty, {"record"}, set()),
+    "incidents": (services.review_flows, {"flows"}, {"activity_csv", "network_policy", "include_novelty"}),
     "activity/csv": (services.analyze_activity_csv, {"content"}, set()),
     "cpu": (services.analyze_cpu_series, {"readings"}, {"policy"}),
     "behavior": (services.analyze_behavior, {"kind", "values"}, {"reference"}),
@@ -34,6 +36,7 @@ GETS = {
     "health": lambda: {"status": "ok", "version": 1},
     "network/options": services.get_network_options,
     "benchmarks/network": services.get_hybrid_benchmark,
+    "benchmarks/context": services.get_context_benchmark,
     "benchmarks/robustness": services.get_robustness_benchmark,
     "benchmarks/activity": services.get_activity_benchmark,
     "benchmarks/cpu": services.get_cpu_benchmark,

@@ -8,7 +8,7 @@ import services as api
 def check_backend():
     # Synthetic values exercise all scorers. These decisions are not benchmark results.
     example = dict(dur=.25, spkts=10, sbytes=840, rate=76., dpkts=8, dbytes=960,
-                   sttl=62, ct_dst_sport_ltm=1)
+                   sttl=62, ct_dst_sport_ltm=1, dttl=252, tcprtt=.055643, ct_dst_src_ltm=2, ct_srv_dst=3)
     checked = []
     for spec in api.get_network_options()["schemas"]:
         record = {k: example[k] for k in spec["features"]}

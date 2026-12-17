@@ -9,7 +9,7 @@ import json
 import hashlib
 from activity import analyze_activity, analyze_activity_csv, get_activity_demo
 
-from network_scoring import (FEATURES, EXTENDED_FEATURES, attribution, get_network_options,
+from network_scoring import (FEATURES, EXTENDED_FEATURES, CONTEXT_FEATURES, attribution, get_network_options,
                              resolve, validate)
 
 MODELS = ("Quantum VQC", "Logistic Regression", "Random Forest")
@@ -173,6 +173,24 @@ def get_incident_demo(*, extended=False):
     return dict(demo=True, source="Synthetic correlation walkthrough", incident=incident)
 
 
+def review_flows(flows, activity_csv=None, *, network_policy="balanced", include_novelty=False):
+    """One upload of time-stamped flows and optional user/system windows."""
+    from correlation import flow_context, group_reviews
+    if not isinstance(flows, list) or not 1 <= len(flows) <= 10000:
+        raise ValueError("Supply 1 to 10,000 time-stamped flows.")
+    contexts = [flow_context(flow) for flow in flows]
+    fields, policy = resolve(flows[0]["record"], network_policy)
+    if type(include_novelty) is not bool or (include_novelty and fields == FEATURES):
+        raise ValueError("Use a boolean novelty flag. Novelty requires eight or twelve fields.")
+    values = [validate(flow["record"], fields) for flow in flows]
+    windows = [] if activity_csv is None else analyze_activity_csv(activity_csv)
+    advisories = None
+    if include_novelty:
+        from network_context import novelty
+        advisories = novelty(values)
+    return group_reviews(contexts, _score_batch(fields, policy, values), windows, advisories)
+
+
 def incident_json(incident, *, include_identifiers=False):
     """Export a completed review without running models again. Omit pseudonyms by default."""
     from copy import deepcopy
@@ -222,6 +240,25 @@ def get_robustness_benchmark():
     return audit(get_extended_results(), get_hybrid_benchmark())
 
 
+def get_context_benchmark():
+    from network_context import report
+    context = report()
+    original = get_hybrid_benchmark()
+    if (context["artifacts"]["extended_vqc.json"] != original["circuit_sha256"]
+            or context["artifacts"]["network_hybrid.json"] != original["trees_sha256"]):
+        raise ValueError("Context results do not match the original models.")
+    return context
+
+
+def review_novelty(record):
+    """Advisory only. Distances are computed on the eight original measurements."""
+    from network_context import novelty
+    fields, _ = resolve(record, "auto")
+    if fields == FEATURES:
+        raise ValueError("The novelty detector requires eight or twelve fields.")
+    return novelty([validate(record, fields)])[0]
+
+
 def _network_predictor(fields, policy):
     """Return one verified model, threshold and row scorer for the entire request."""
     import numpy as np
@@ -240,8 +277,15 @@ def _network_predictor(fields, policy):
     if (checkpoint["features"] != report["features"] or checkpoint["sha256"] != report["sha256"]
             or not checkpoint["entangled"]):
         raise ValueError("Unexpected extended checkpoint configuration.")
-    if policy in POLICIES:
-        predict_rows, cutoff = load_predictor(checkpoint, report["checkpoint_sha256"], policy)
+    if fields == CONTEXT_FEATURES:
+        from network_context import predictor
+        predict_rows, cutoff = predictor(checkpoint, report["checkpoint_sha256"], policy)
+        return "Context hybrid VQC ring + boosting", cutoff, predict_rows
+    if policy in POLICIES or policy == "hybrid_quiet":
+        key = "hybrid_recall" if policy == "hybrid_quiet" else policy
+        predict_rows, cutoff = load_predictor(checkpoint, report["checkpoint_sha256"], key)
+        if policy == "hybrid_quiet":
+            cutoff = get_context_benchmark()["models"]["Original hybrid"][policy]["threshold"]
         return "Hybrid VQC ring + boosting", cutoff, predict_rows
     cutoff = report["standard"]["models"]["VQC ring"][policy]["threshold"]
     model = qr.restore(checkpoint)
@@ -270,9 +314,13 @@ def predict_network(record, policy="balanced", *, explain=False, reference=None)
 
 
 def analyze_network_csv(content, policy="balanced"):
-    """Score one validated four- or eight-column upload. Never open a supplied path."""
+    """Score one validated upload. Never open a supplied path."""
     from network_csv import parse_flows
     fields, policy, values = parse_flows(content, policy)
+    return _score_batch(fields, policy, values)
+
+
+def _score_batch(fields, policy, values):
     name, cutoff, predict = _network_predictor(fields, policy)
     if not isfinite(cutoff) or not 0 <= cutoff <= 1:
         raise ValueError("Invalid network decision threshold.")
@@ -295,8 +343,8 @@ def analyze_network_csv(content, policy="balanced"):
 
 def analyze_extended(record, policy="balanced"):
     """Compatibility entry point for eight-field records only."""
-    if not isinstance(record, dict) or set(record) != set(EXTENDED_FEATURES):
-        raise ValueError("Provide exactly " + ", ".join(EXTENDED_FEATURES) + ".")
+    if not isinstance(record, dict) or set(record) not in (set(EXTENDED_FEATURES), set(CONTEXT_FEATURES)):
+        raise ValueError("Provide an eight- or twelve-field network record.")
     return predict_network(record, policy)
 
 
@@ -334,7 +382,7 @@ def explain_record(record, reference=None, *, policy="balanced"):
     prediction = predict_network(record, policy, explain=True, reference=reference)
     fields = ("model", "score", "threshold", "prediction")
     result = {key: prediction[key] for key in fields}
-    if len(record) == len(EXTENDED_FEATURES):
+    if len(record) != len(FEATURES):
         result["policy"] = prediction["policy"]
     return {**result, **prediction["explanation"]}
 

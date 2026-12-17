@@ -3,8 +3,9 @@ from math import comb, isfinite
 
 FEATURES = ("dur", "spkts", "sbytes", "rate")
 EXTENDED_FEATURES = FEATURES + ("dpkts", "dbytes", "sttl", "ct_dst_sport_ltm")
-# UNSW-NB15 normal training record 3206, in EXTENDED_FEATURES order.
-REFERENCE = (.032206, 12, 1064, 776.252899, 14, 2364, 31, 1)
+CONTEXT_FEATURES = EXTENDED_FEATURES + ("dttl", "tcprtt", "ct_dst_src_ltm", "ct_srv_dst")
+# UNSW-NB15 normal training record 3206, in CONTEXT_FEATURES order.
+REFERENCE = (.032206, 12, 1064, 776.252899, 14, 2364, 31, 1, 29, .000699, 1, 5)
 
 
 def get_network_options():
@@ -12,7 +13,9 @@ def get_network_options():
     from network_hybrid import POLICIES
     return dict(default="balanced", schemas=[
         dict(features=list(FEATURES), policies=["balanced"], auto="balanced"),
-        dict(features=list(EXTENDED_FEATURES), policies=["balanced", "conservative", *POLICIES],
+        dict(features=list(EXTENDED_FEATURES), policies=["balanced", "conservative", *POLICIES, "hybrid_quiet"],
+             auto="hybrid_recall"),
+        dict(features=list(CONTEXT_FEATURES), policies=["balanced", "hybrid_quiet", "hybrid_recall"],
              auto="hybrid_recall"),
     ])
 
@@ -27,7 +30,7 @@ def resolve(record, policy):
                     raise ValueError("Choose a policy compatible with these fields. Options include "
                                      + ", ".join(schema["policies"]))
                 return tuple(schema["features"]), policy
-    raise ValueError("Supply exactly the four or eight fields from get_network_options().")
+    raise ValueError("Supply exactly the four, eight or twelve fields from get_network_options().")
 
 
 def validate(record, fields):
@@ -41,10 +44,10 @@ def validate(record, fields):
             raise ValueError(f"Invalid number for {key}.") from None
         if isinstance(record[key], bool) or not isfinite(value) or value < 0:
             raise ValueError(f"{key} must be finite and nonnegative.")
-        if key not in ("dur", "rate") and not value.is_integer():
+        if key not in ("dur", "rate", "tcprtt") and not value.is_integer():
             raise ValueError(f"{key} must be a whole number.")
-        if key == "sttl" and value > 255:
-            raise ValueError("sttl must be between 0 and 255.")
+        if key in ("sttl", "dttl") and value > 255:
+            raise ValueError(f"{key} must be between 0 and 255.")
         values.append(value)
     return values
 

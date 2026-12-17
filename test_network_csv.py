@@ -10,7 +10,8 @@ from robustness import audit
 class NetworkBatch(unittest.TestCase):
     def test_schema_and_order(self):
         row = dict(dur=.224524, spkts=10, sbytes=830, rate=75.715734,
-                   dpkts=8, dbytes=960, sttl=62, ct_dst_sport_ltm=1)
+                   dpkts=8, dbytes=960, sttl=62, ct_dst_sport_ltm=1,
+                   dttl=252, tcprtt=.055643, ct_dst_src_ltm=2, ct_srv_dst=3)
         for spec in api.get_network_options()["schemas"]:
             fields = spec["features"][::-1]
             sample = {k: row[k] for k in fields}

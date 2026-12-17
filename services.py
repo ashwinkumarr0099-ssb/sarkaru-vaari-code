@@ -129,3 +129,83 @@ def get_replay(limit=10):
         ids = random.Random(42).sample(range(len(engine.y)), min(100, len(engine.y)))
         return [dict(record=dict(zip(FEATURES, engine.test[i].tolist())),
                      actual=_label(engine.y[i])) for i in ids[:limit]]
+
+
+def get_experiments():
+    """Offline UNSW-NB15 comparison, independent of live replay/demo mode."""
+    return json.loads((ROOT / "experiments.json").read_text(encoding="utf-8"))
+
+
+def _checkpoint():
+    checkpoint = json.loads((ROOT / "reupload.json").read_text(encoding="utf-8"))
+    report = get_experiments()
+    if checkpoint["features"] != list(FEATURES) or checkpoint["sha256"] != report["sha256"]:
+        raise ValueError("Feature order or data mismatch in reupload.json")
+    return checkpoint
+
+
+def _result(name, score, threshold, start):
+    if not isfinite(score):
+        raise RuntimeError("Invalid experimental score")
+    return dict(model=name, score=float(score), prediction="Attack" if score >= threshold else "Normal",
+                threshold=threshold, inference_ms=(perf_counter() - start) * 1000, dataset="UNSW-NB15")
+
+
+def analyze_reupload(record):
+    """Lightweight checkpoint prediction. No dataset files needed."""
+    values = _validate(record)
+    from qshield_reupload import predict_checkpoint
+    checkpoint = _checkpoint()
+    start = perf_counter()
+    score = predict_checkpoint([values], checkpoint)[0]
+    name = "VQC ring" if checkpoint["entangled"] else "VQC independent"
+    return _result(name, score, checkpoint["threshold"], start)
+
+
+@lru_cache(maxsize=1)
+def _boosters(signature):
+    import numpy as np
+    import qshield_reupload as qr
+    from run_experiments import split, fit_boost
+    from threadpoolctl import threadpool_limits
+    checkpoint = _checkpoint()
+    if not checkpoint["entangled"]:
+        raise ValueError("Live hybrid comparison requires the ring checkpoint.")
+    folder = signature[0][0].parent
+    # Recreate both heads on the same verified training subset. No test labels loaded.
+    a, _, c, _ = split(folder)
+    x = qr.features(a)
+    model = qr.restore(checkpoint)
+    with threadpool_limits(limits=2):
+        _, probs = qr.evaluate(model, qr.encode(x, checkpoint["knots"]))
+        return model, checkpoint["knots"], fit_boost(x, c), fit_boost(np.column_stack((x, probs)), c)
+
+
+def compare_record(record):
+    """Compare ring and paired classical/hybrid models. Requires the UNSW files."""
+    values = _validate(record)
+    import numpy as np
+    import qshield_reupload as qr
+    from threadpoolctl import threadpool_limits
+    with _lock:
+        paths = _files()
+        if not paths:
+            raise ValueError("Run prepare_unsw.py before using the hybrid comparison.")
+        signature = tuple((p, p.stat().st_mtime_ns, p.stat().st_size) for p in
+                          (*paths, ROOT / "reupload.json", ROOT / "experiments.json"))
+        model, knots, plain, hybrid = _boosters(signature)
+        metrics = get_experiments()["standard"]["models"]
+        x = qr.features([values])
+        with threadpool_limits(limits=2):
+            start = perf_counter()
+            base = _result("Boosting", plain.predict_proba(x)[0, 1],
+                           metrics["Boosting"]["threshold"], start)
+            start = perf_counter()
+            scores, probs = qr.evaluate(model, qr.encode(x, knots))
+            ring = _result("VQC ring", scores[0], metrics["VQC ring"]["threshold"], start)
+            name = "Hybrid ring + boosting"
+            combined = _result(name, hybrid.predict_proba(np.column_stack((x, probs)))[0, 1],
+                               metrics[name]["threshold"], start)
+        predictions = [ring, base, combined]
+        return dict(predictions=predictions,
+                    disagreement=len({p["prediction"] for p in predictions}) > 1)

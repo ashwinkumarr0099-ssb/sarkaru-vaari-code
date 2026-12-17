@@ -15,7 +15,7 @@ def get_network_options():
         dict(features=list(FEATURES), policies=["balanced"], auto="balanced"),
         dict(features=list(EXTENDED_FEATURES), policies=["balanced", "conservative", *POLICIES, "hybrid_quiet"],
              auto="hybrid_recall"),
-        dict(features=list(CONTEXT_FEATURES), policies=["balanced", "hybrid_quiet", "hybrid_recall"],
+        dict(features=list(CONTEXT_FEATURES), policies=["balanced", "hybrid_quiet", "hybrid_recall", "hybrid_strict"],
              auto="hybrid_recall"),
     ])
 

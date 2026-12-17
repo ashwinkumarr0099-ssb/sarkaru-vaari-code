@@ -106,12 +106,17 @@ def _score_run(values, config):
     return raw, scores, cuts, warmup
 
 
-def _reading(result, policy, index=-1):
+def _reading(result, policy, values):
     raw, scores, cuts, warmup = result
+    # Descriptive context only. Compare the most recent hour with the previous five.
+    recent = float(np.median(values[-12:]))
+    previous = float(np.median(values[-72:-12]))
     return dict(kind="cpu", model="VQC ring", target=TARGET, policy=policy,
-                score=float(scores[index]), threshold=float(cuts[index]),
-                raw_score=float(raw[index]), flagged=bool(scores[index] >= cuts[index]),
-                score_type="vqc" if warmup[index] else "rolling_percentile",
+                score=float(scores[-1]), threshold=float(cuts[-1]),
+                raw_score=float(raw[-1]), flagged=bool(scores[-1] >= cuts[-1]),
+                score_type="vqc" if warmup[-1] else "rolling_percentile",
+                load_context=dict(recent_hour_median=recent, previous_five_hours_median=previous,
+                                  change_percentage_points=recent-previous),
                 advisory=True)
 
 
@@ -132,7 +137,7 @@ def predict_cpu(values, policy="standard"):
     config = _config(policy)
     width = FILTERS[config[2]][0]
     needed = RANK_POINTS + width + CPU_POINTS - 2
-    return _reading(_score_run(a[-needed:], config), policy)
+    return _reading(_score_run(a[-needed:], config), policy, a)
 
 
 def analyze_cpu_series(readings, policy="standard"):
@@ -161,7 +166,7 @@ def analyze_cpu_series(readings, policy="standard"):
         values.append(row["value"])
     a = _values(values)
     config = _config(policy)
-    alerts = []
+    alerts, episodes = [], []
     scored = flagged = 0
     latest = None
     for start, end in zip(breaks, breaks[1:] + [len(a)]):
@@ -169,14 +174,25 @@ def analyze_cpu_series(readings, policy="standard"):
         if end - start < CPU_POINTS:
             continue
         result = _score_run(a[start:end], config)
-        latest = _reading(result, policy)
+        latest = _reading(result, policy, a[start:end])
         mask = result[1] >= result[2]
         flagged += int(mask.sum())
         scored += len(mask)
         changes = np.diff(np.r_[0, mask, 0])
+        previous_stop = None
         for first, stop in zip(np.flatnonzero(changes == 1), np.flatnonzero(changes == -1)):
             base = start + CPU_POINTS - 1
             alerts.append(dict(start=times[base + first].isoformat(),
                                last=times[base + stop - 1].isoformat(), readings=int(stop-first)))
+            # A maximum of six observed clear readings may separate bursts.
+            # Missing samples always start a separate episode.
+            if previous_stop is None or first - previous_stop > 6:
+                episodes.append(dict(start=alerts[-1]["start"], flagged_readings=0, alert_indices=[]))
+            episode = episodes[-1]
+            episode["last"] = alerts[-1]["last"]
+            episode["flagged_readings"] += int(stop-first)
+            episode["alert_indices"].append(len(alerts)-1)
+            previous_stop = stop
     return dict(policy=policy, advisory=True, readings=len(a), scored=scored, flagged=flagged,
-                gaps=len(breaks)-1, unscored=len(a)-scored, latest=latest, alerts=alerts)
+                gaps=len(breaks)-1, unscored=len(a)-scored, latest=latest, alerts=alerts,
+                episodes=episodes)

@@ -20,7 +20,7 @@ class UnifiedBackend(unittest.TestCase):
         with TemporaryDirectory() as empty, patch.object(api, "DATA", Path(empty)), \
                 patch.object(api, "_fit", side_effect=AssertionError("unexpected training")):
             result = check_backend()
-            self.assertEqual(len(result["network_checks"]), 9)
+            self.assertEqual(len(result["network_checks"]), 10)
             self.assertEqual(result["status"], "ok")
 
     def test_explanations_match_each_policy(self):

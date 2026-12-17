@@ -59,8 +59,18 @@ class LocalAPI(unittest.TestCase):
     def test_reports(self):
         self.assertEqual(self.request("health")["status"], "ok")
         self.assertEqual(self.request("network/options"), services.get_network_options())
-        for name in ("network", "activity", "cpu", "robustness", "context"):
+        for name in ("network", "activity", "cpu", "robustness", "context", "review"):
             self.assertTrue(self.request("benchmarks/" + name))
+
+    def test_walkthrough_and_comparison(self):
+        demo = self.request("demo")
+        self.assertEqual(demo["incident"]["linked"]["priority"], "Critical")
+        example = demo["examples"]["disagreement"]
+        comparison = self.request("network/compare", dict(record=example["record"], explain=True))
+        self.assertEqual(comparison["models"], example["models"])
+        self.assertIn("hybrid_explanation", comparison)
+        self.request("network/compare", dict(record=RECORD), 422)
+        self.request("network/compare", dict(record=example["record"], explain="false"), 422)
 
     def test_network(self):
         result = self.request("network", dict(record=RECORD, policy="auto", explain=True))

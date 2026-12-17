@@ -28,6 +28,16 @@ through its last inclusive. One clear reading or a time gap ends it. Latest
 is null while fewer than 73 consecutive readings are available after a gap.
 The backend retains no series between calls. Supply up to 50,000 readings.
 
+The optional review view is available in the `episodes` field of each
+series response. It groups bursts separated by at most six observed clear
+readings. A missing sample always ends the episode. The zero-based
+`alert_indices` preserve references to every burst in `alerts`. At the
+standard setting, 97 bursts became 60 episodes on the original two series
+and 327 became 205 on the three additional series. Individual classifications
+and false positive counts are unchanged. The latest `load_context` compares
+the median of the last hour with the preceding five hours in percentage
+points. This descriptive comparison never raises incident priority.
+
 Use `api.analyze_behavior("cpu", values)` for the latest standard decision
 on a known contiguous history. Incident correlation uses this same call.
 A full 684 readings (57 hours of samples) reproduce the current rolling

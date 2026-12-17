@@ -11,6 +11,7 @@ from starlette.responses import JSONResponse
 from starlette.routing import Route
 
 import services
+from round1 import walkthrough
 
 MAX_BODY = 5_000_000
 
@@ -25,6 +26,7 @@ POSTS = {
     "network": (services.predict_network, {"record"}, {"policy", "explain", "reference"}),
     "network/csv": (services.analyze_network_csv, {"content"}, {"policy"}),
     "network/novelty": (services.review_novelty, {"record"}, set()),
+    "network/compare": (services.compare_context, {"record"}, {"explain"}),
     "incidents": (services.review_flows, {"flows"}, {"activity_csv", "network_policy", "include_novelty"}),
     "activity/csv": (services.analyze_activity_csv, {"content"}, set()),
     "cpu": (services.analyze_cpu_series, {"readings"}, {"policy"}),
@@ -34,9 +36,11 @@ POSTS = {
 }
 GETS = {
     "health": lambda: {"status": "ok", "version": 1},
+    "demo": walkthrough,
     "network/options": services.get_network_options,
     "benchmarks/network": services.get_hybrid_benchmark,
     "benchmarks/context": services.get_context_benchmark,
+    "benchmarks/review": services.get_review_benchmark,
     "benchmarks/robustness": services.get_robustness_benchmark,
     "benchmarks/activity": services.get_activity_benchmark,
     "benchmarks/cpu": services.get_cpu_benchmark,
@@ -67,8 +71,8 @@ async def handle(request):
     if request.method in ("GET", "HEAD"):
         try:
             return _reply(await run_in_threadpool(GETS[key]))
-        except (OSError, KeyError, ValueError):
-            return _reply({"error": "Benchmark unavailable."}, 503)
+        except (OSError, KeyError, ValueError, RuntimeError):
+            return _reply({"error": "Saved model or report unavailable."}, 503)
 
     if request.headers.get("content-type", "").partition(";")[0].strip().lower() != "application/json":
         return _reply({"error": "Use application/json."}, 415)

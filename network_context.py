@@ -55,12 +55,31 @@ def _artifact(name, summary):
     return json.loads(blob)
 
 
+def review_report():
+    summary = report()
+    saved = json.loads((ROOT / "review_results.json").read_bytes())
+    if (any(saved[k] != summary[k] for k in ("features", "seed", "sha256"))
+            or saved["hybrid_sha256"] != summary["artifacts"]["context_trees.json"]):
+        raise ValueError("Review thresholds do not match the context benchmark.")
+    for model, strict in saved["models"].items():
+        if not summary["models"][model]["hybrid_quiet"]["threshold"] < strict["threshold"] <= 1:
+            raise ValueError("Invalid review thresholds.")
+    return saved
+
+
+def classical_predictor(saved):
+    trees = _artifact("classical_trees.json",
+                      {"artifacts": {"classical_trees.json": saved["classical_sha256"]}})
+    return lambda x: tree_scores(x, trees)
+
+
 def predictor(checkpoint, digest, policy):
     summary = report()
     if digest != summary["artifacts"]["extended_vqc.json"]:
         raise ValueError("Unexpected eight-field circuit.")
     model = _artifact("context_trees.json", summary)
-    threshold = summary["models"]["Context hybrid"][policy]["threshold"]
+    threshold = (review_report()["models"]["Context hybrid"]["threshold"] if policy == "hybrid_strict"
+                 else summary["models"]["Context hybrid"][policy]["threshold"])
     return lambda x: tree_scores(context_matrix(x, checkpoint), model), threshold
 
 

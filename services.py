@@ -250,6 +250,53 @@ def get_context_benchmark():
     return context
 
 
+def get_review_benchmark():
+    """Additional validation cutoff and selected labelled examples for offline comparison."""
+    from network_context import review_report
+    return review_report()
+
+
+def compare_context(record, *, explain=False):
+    """Compare the saved classical and hybrid models on the same twelve measurements."""
+    from network_context import classical_predictor
+    import numpy as np
+    import qshield_reupload as qr
+
+    values = validate(record, CONTEXT_FEATURES)
+    saved, baseline = get_review_benchmark(), get_context_benchmark()
+    hybrid = predict_network(record, "hybrid_quiet", explain=explain)
+    classical = float(classical_predictor(saved)([values])[0])
+    if not isfinite(classical):
+        raise RuntimeError("Invalid classical score.")
+    predictions = {}
+    for name, score in (("Context hybrid", hybrid["score"]), ("Context boosting", classical)):
+        cuts = {k: baseline["models"][name][k]["threshold"]
+                for k in ("hybrid_recall", "hybrid_quiet")}
+        cuts["hybrid_strict"] = saved["models"][name]["threshold"]
+        predictions[name] = dict(score=score, decisions={
+            policy: dict(threshold=cut, prediction="Attack" if score >= cut else "Normal")
+            for policy, cut in cuts.items()})
+
+    # Recompute and verify the feature map. The VQC readout and tree score are distinct.
+    blob = (ROOT / "extended_vqc.json").read_bytes()
+    if hashlib.sha256(blob).hexdigest() != baseline["artifacts"]["extended_vqc.json"]:
+        raise ValueError("Circuit mismatch.")
+    ck = json.loads(blob)
+    ring = qr.restore(ck)
+    encoded = qr.encode(np.array([values[:8]]), ck["knots"])
+    angles = (ring.scales * encoded[0] + ring.offsets).detach().tolist()
+    vqc, probs = qr.evaluate(ring, encoded)
+    circuit = dict(simulated=True, qubits=4, input_fields=list(EXTENDED_FEATURES),
+                   ry_radians=angles, cnot_ring=[[0, 1], [1, 2], [2, 3], [3, 0]],
+                   basis_probabilities=probs[0].astype(float).round(6).tolist(),
+                   standalone_vqc_score=float(vqc[0]))
+    result = dict(models=predictions, circuit=circuit, novelty=review_novelty(record),
+                  training_dataset="UNSW-NB15", scores_calibrated=False)
+    if explain:
+        result["hybrid_explanation"] = hybrid["explanation"]
+    return result
+
+
 def review_novelty(record):
     """Advisory only. Distances are computed on the eight original measurements."""
     from network_context import novelty

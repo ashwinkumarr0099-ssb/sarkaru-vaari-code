@@ -1,0 +1,185 @@
+{
+  "features": [
+    "dur",
+    "spkts",
+    "sbytes",
+    "rate",
+    "dpkts",
+    "dbytes",
+    "sttl",
+    "ct_dst_sport_ltm",
+    "dttl",
+    "tcprtt",
+    "ct_dst_src_ltm",
+    "ct_srv_dst"
+  ],
+  "seed": 42,
+  "sha256": [
+    "0ebd9eb06d53ae223fbe7948737985e851e00e9c20140508d653de4b1655fdd6",
+    "7ec02e7e44d72bd265716b33fda0c7f2188b658e3a4ae1aa2c4b306134cd818c"
+  ],
+  "classical_sha256": "cc8578bb4cae98f20661aaba6660290bef701e3f1ca8d9af7cb24f05784c660c",
+  "hybrid_sha256": "2d03a4fa3b42df09f4817bd6f101ab59aba464f66906e2c76ad0c965f59ffe8f",
+  "validation_normal_budget": 0.01,
+  "models": {
+    "Context boosting": {
+      "threshold": 0.9018056130827294,
+      "validation": {
+        "accuracy": 0.9072685277595597,
+        "precision": 0.9946259776402284,
+        "recall": 0.8684486153588337,
+        "f1": 0.927264594050548,
+        "false_positive_rate": 0.01,
+        "tp": 20729,
+        "fp": 112,
+        "tn": 11088,
+        "fn": 3140,
+        "balanced_accuracy": 0.9292243076794168
+      },
+      "test": {
+        "accuracy": 0.9342054122333965,
+        "precision": 0.9698867515833588,
+        "recall": 0.908717903467749,
+        "f1": 0.9383064745743409,
+        "false_positive_rate": 0.03456756756756757,
+        "tp": 41194,
+        "fp": 1279,
+        "tn": 35721,
+        "fn": 4138,
+        "balanced_accuracy": 0.9370751679500907
+      },
+      "review_band": {
+        "attacks": 2693,
+        "normal": 4762
+      }
+    },
+    "Context hybrid": {
+      "threshold": 0.8964205568620074,
+      "validation": {
+        "accuracy": 0.9084946819128005,
+        "precision": 0.9946370427121242,
+        "recall": 0.8702501152122,
+        "f1": 0.9282953098116328,
+        "false_positive_rate": 0.01,
+        "tp": 20772,
+        "fp": 112,
+        "tn": 11088,
+        "fn": 3097,
+        "balanced_accuracy": 0.9301250576061
+      },
+      "test": {
+        "accuracy": 0.9307924014963805,
+        "precision": 0.9697307291172845,
+        "recall": 0.9024750727962587,
+        "f1": 0.9348948811700183,
+        "false_positive_rate": 0.03451351351351351,
+        "tp": 40911,
+        "fp": 1277,
+        "tn": 35723,
+        "fn": 4421,
+        "balanced_accuracy": 0.9339807796413726
+      },
+      "review_band": {
+        "attacks": 3006,
+        "normal": 4553
+      }
+    }
+  },
+  "examples": {
+    "confirmed": {
+      "test_row": 248,
+      "family": "Exploits",
+      "label": 1,
+      "record": {
+        "dur": 9e-06,
+        "spkts": 2.0,
+        "sbytes": 104.0,
+        "rate": 111111.1072,
+        "dpkts": 0.0,
+        "dbytes": 0.0,
+        "sttl": 254.0,
+        "ct_dst_sport_ltm": 1.0,
+        "dttl": 0.0,
+        "tcprtt": 0.0,
+        "ct_dst_src_ltm": 2.0,
+        "ct_srv_dst": 1.0
+      }
+    },
+    "normal": {
+      "test_row": 9,
+      "family": "Normal",
+      "label": 0,
+      "record": {
+        "dur": 0.0,
+        "spkts": 1.0,
+        "sbytes": 46.0,
+        "rate": 0.0,
+        "dpkts": 0.0,
+        "dbytes": 0.0,
+        "sttl": 0.0,
+        "ct_dst_sport_ltm": 2.0,
+        "dttl": 0.0,
+        "tcprtt": 0.0,
+        "ct_dst_src_ltm": 2.0,
+        "ct_srv_dst": 2.0
+      }
+    },
+    "false_alarm": {
+      "test_row": 2,
+      "family": "Normal",
+      "label": 0,
+      "record": {
+        "dur": 8e-06,
+        "spkts": 2.0,
+        "sbytes": 1762.0,
+        "rate": 125000.0003,
+        "dpkts": 0.0,
+        "dbytes": 0.0,
+        "sttl": 254.0,
+        "ct_dst_sport_ltm": 1.0,
+        "dttl": 0.0,
+        "tcprtt": 0.0,
+        "ct_dst_src_ltm": 2.0,
+        "ct_srv_dst": 2.0
+      }
+    },
+    "miss": {
+      "test_row": 255,
+      "family": "Exploits",
+      "label": 1,
+      "record": {
+        "dur": 0.409782,
+        "spkts": 10.0,
+        "sbytes": 852.0,
+        "rate": 41.485474,
+        "dpkts": 8.0,
+        "dbytes": 1336.0,
+        "sttl": 62.0,
+        "ct_dst_sport_ltm": 1.0,
+        "dttl": 252.0,
+        "tcprtt": 0.123943,
+        "ct_dst_src_ltm": 3.0,
+        "ct_srv_dst": 2.0
+      }
+    },
+    "disagreement": {
+      "test_row": 399,
+      "family": "Fuzzers",
+      "label": 1,
+      "record": {
+        "dur": 0.414536,
+        "spkts": 10.0,
+        "sbytes": 1204.0,
+        "rate": 41.009707,
+        "dpkts": 8.0,
+        "dbytes": 354.0,
+        "sttl": 254.0,
+        "ct_dst_sport_ltm": 1.0,
+        "dttl": 252.0,
+        "tcprtt": 0.109601,
+        "ct_dst_src_ltm": 8.0,
+        "ct_srv_dst": 8.0
+      }
+    }
+  }
+}

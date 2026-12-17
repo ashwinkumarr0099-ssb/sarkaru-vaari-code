@@ -37,13 +37,16 @@ logging. Do not send raw credentials, packet captures or identifying data.
 | Method and path under /v1 | Input or result |
 |---|---|
 | GET /health | Process status and interface version |
+| GET /demo | Five selected UNSW-NB15 records scored on demand, synthetic correlated incident and recorded metrics |
 | GET /network/options | Supported input fields and policies |
 | GET /benchmarks/network | Standard network comparisons |
 | GET /benchmarks/context | Matched twelve-field comparisons, eight-field controls and novelty results |
+| GET /benchmarks/review | Strict cutoff results for both twelve-field models and five labelled test examples |
 | GET /benchmarks/robustness | Known-family errors and separate withheld-family results |
 | GET /benchmarks/activity | Typing and CPU comparisons |
 | GET /benchmarks/cpu | CPU alert policy tests |
 | POST /network | record, optional policy, explain and reference |
+| POST /network/compare | Twelve-field record, optional explain. Both models, three decision cutoffs, circuit trace and novelty |
 | POST /network/csv | content as CSV text, optional policy |
 | POST /network/novelty | record with eight or twelve fields. Returns advisory distance from normal training profiles |
 | POST /incidents | flows, optional activity_csv, network_policy and include_novelty. Groups repeated flags and omits pseudonyms |
@@ -96,7 +99,7 @@ python check_backend.py
 python -m unittest test_backend -v
 ```
 
-The first command exercises nine network configurations, verifies score
+The first command exercises ten network configurations, verifies score
 explanations, joins synthetic activity, runs CPU and typing inference, and
 checks the redacted export. Its Critical result is a synthetic demonstration.
 The full suite also tests the existing backup dashboard when those local
@@ -128,6 +131,20 @@ print(p["explanation"]["contributions"])
 | Twelve | balanced | Context hybrid at maximum validation balanced accuracy |
 | Twelve | hybrid_recall or auto | Context hybrid targeting 96% validation recall |
 | Twelve | hybrid_quiet | Context hybrid with a 5% validation false-positive budget |
+| Twelve | hybrid_strict | Context hybrid with a 1% validation false-positive budget |
+
+For the frontend, `api.compare_context(record, explain=True)` loads verified
+portable numeric trees. Each entry in `models` contains a score and a
+`decisions` dictionary keyed by hybrid_recall, hybrid_quiet and hybrid_strict.
+For example, the quiet hybrid label is
+`result["models"]["Context hybrid"]["decisions"]["hybrid_quiet"]["prediction"]`.
+Use the same policy for both models. The returned `hybrid_explanation` applies
+only to the hybrid score. Circuit probabilities use computational basis order
+0000 through 1111 and are rounded to six decimals for the tree ensemble.
+Scores are uncalibrated. Use `api.get_review_benchmark()` for the strict results.
+Regenerate the classical control and strict cutoffs with `python prepare_review.py`
+after preparing the verified CSVs. The script checks the two models against
+all previously recorded twelve-field confusion counts before writing files.
 
 The default remains `balanced`. Use `auto` explicitly to select by field count.
 It never fills in missing data or falls back after a model error. The returned

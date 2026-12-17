@@ -50,13 +50,23 @@ def report():
     return json.loads((ROOT / "network_results.json").read_bytes())
 
 
-def predict(values, checkpoint, digest, policy):
+def load_predictor(checkpoint, digest, policy):
+    """Bind one verified tree set to a circuit for prediction and explanation."""
     summary = report()
-    if digest != summary["circuit_sha256"] or checkpoint["features"] != summary["features"]:
+    if (digest != summary["circuit_sha256"] or checkpoint["features"] != summary["features"]
+            or checkpoint["sha256"] != summary["sha256"]):
         raise ValueError("Hybrid results require the original eight-input circuit.")
     blob = (ROOT / "network_hybrid.json").read_bytes()
     if sha256(blob).hexdigest() != summary["trees_sha256"]:
         raise ValueError("Hybrid trees and results do not match.")
-    features = hybrid_features(np.array([values], dtype=float), checkpoint)
-    score = float(tree_scores(features, json.loads(blob))[0])
-    return score, summary["models"]["Hybrid"][policy]["threshold"]
+    trees = json.loads(blob)
+
+    def predict_rows(rows):
+        features = hybrid_features(np.asarray(rows, dtype=float), checkpoint)
+        return tree_scores(features, trees)
+    return predict_rows, summary["models"]["Hybrid"][policy]["threshold"]
+
+
+def predict(values, checkpoint, digest, policy):
+    predict_rows, threshold = load_predictor(checkpoint, digest, policy)
+    return float(predict_rows([values])[0]), threshold

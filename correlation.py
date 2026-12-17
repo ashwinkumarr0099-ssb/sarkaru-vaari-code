@@ -4,6 +4,36 @@ from datetime import datetime, timedelta, timezone
 from activity import analyze_activity_csv
 from activity_models import analyze_behavior
 
+PRIORITIES = ("No flags", "Review", "High", "Critical")
+
+
+def assess(network, matches, evidence):
+    """One vote per domain. Missing and advisory-only data cannot clear a domain."""
+    reasons = {"network": [], "user": [], "system": []}
+    states = {"network": "clear", "user": "unavailable", "system": "unavailable"}
+    if network["prediction"] == "Attack":
+        reasons["network"].append("score_at_or_above_threshold")
+    for row in matches:
+        domain = row["kind"]
+        states[domain] = "insufficient_history" if row["score"] is None else "clear"
+        if row["score"]:
+            reasons[domain].extend(signal["feature"] for signal in row["signals"])
+    for item in evidence:
+        if not item["eligible"]:
+            if states["system"] == "unavailable":
+                states["system"] = "advisory_only"
+            continue
+        states["user"] = "clear"
+        if item["flagged"]:
+            reasons["user"].append("typing_mismatch")
+    for domain, signals in reasons.items():
+        if signals:
+            states[domain] = "flagged"
+            reasons[domain] = sorted(set(signals))
+    flagged = sorted(k for k, state in states.items() if state == "flagged")
+    return dict(flagged_sources=flagged, priority=PRIORITIES[len(flagged)],
+                source_status=states, reasons=reasons, flagged_count=len(flagged))
+
 
 def _utc(value):
     try:
@@ -32,10 +62,6 @@ def correlate(flow, network, activity_csv, observations):
     windows = [] if activity_csv is None else analyze_activity_csv(activity_csv)
     matches = [row for row in windows if entities.get(row["kind"]) == row["entity"]
                and _utc(row["start"]) == start]
-    flagged = {"network"} if network["prediction"] == "Attack" else set()
-    for row in matches:
-        if row["score"] and row["score"] > 0:
-            flagged.add(row["kind"])
 
     if not isinstance(observations, (tuple, list)) or len(observations) > 100:
         raise ValueError("Supply at most 100 optional model observations.")
@@ -56,15 +82,12 @@ def correlate(flow, network, activity_csv, observations):
         result = analyze_behavior(kind, item["values"], item.get("reference"))
         # CPU generalization is weak. Keep the score visible but advisory only.
         eligible = kind == "typing"
-        if eligible and result["flagged"]:
-            flagged.add(domain)
         evidence.append(dict(result, observed_at=when.isoformat(), eligible=eligible))
 
-    priority = ("No flags", "Review", "High", "Critical")[len(flagged)]
-    return dict(start=start.isoformat(), end_exclusive=end.isoformat(),
+    return dict(**assess(network, matches, evidence),
+                schema_version=1, source="supplied", start=start.isoformat(), end_exclusive=end.isoformat(),
                 observed_at=stamp.isoformat(), entities=entities, network=network,
-                activity=matches, model_evidence=evidence, flagged_sources=sorted(flagged),
-                priority=priority, linked=bool(matches or evidence),
+                activity=matches, model_evidence=evidence, linked=bool(matches or evidence),
                 unlinked_windows=len(windows) - len(matches),
                 unlinked_observations=len(observations) - len(evidence),
                 note="Retrospective review priority only. Shared identifiers and time do not prove an attack.")

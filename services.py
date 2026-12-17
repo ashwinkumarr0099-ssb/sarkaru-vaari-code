@@ -9,8 +9,9 @@ import json
 import hashlib
 from activity import analyze_activity, analyze_activity_csv, get_activity_demo
 
-FEATURES = ("dur", "spkts", "sbytes", "rate")
-EXTENDED_FEATURES = FEATURES + ("dpkts", "dbytes", "sttl", "ct_dst_sport_ltm")
+from network_scoring import (FEATURES, EXTENDED_FEATURES, attribution, get_network_options,
+                             resolve, validate)
+
 MODELS = ("Quantum VQC", "Logistic Regression", "Random Forest")
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("QSHIELD_DATA", ROOT / "data"))
@@ -42,20 +43,7 @@ def get_status():
 
 
 def _validate(record):
-    if not isinstance(record, dict) or set(record) != set(FEATURES):
-        raise ValueError("Provide exactly dur, spkts, sbytes and rate.")
-    values = []
-    for key in FEATURES:
-        try:
-            value = float(record[key])
-        except (TypeError, ValueError, OverflowError):
-            raise ValueError(f"Invalid number for {key}.") from None
-        if isinstance(record[key], bool) or not isfinite(value) or value < 0:
-            raise ValueError(f"{key} must be finite and nonnegative.")
-        if key in ("spkts", "sbytes") and not value.is_integer():
-            raise ValueError(f"{key} must be a whole number.")
-        values.append(value)
-    return values
+    return validate(record, FEATURES)
 
 
 @lru_cache(maxsize=1)
@@ -162,29 +150,50 @@ def analyze_behavior(kind, values, reference=None):
     return predict(kind, values, reference)
 
 
-def review_incident(flow, activity_csv=None, observations=(), *, network_policy="balanced"):
+def review_incident(flow, activity_csv=None, observations=(), *, network_policy="balanced",
+                    explain=False, reference=None):
     """One recorded flow plus optional pseudonymous, time-aligned evidence."""
     from correlation import correlate
     if (not isinstance(flow, dict) or not {"observed_at", "record"} <= set(flow)
             or set(flow) - {"observed_at", "record", "host", "user"}):
         raise ValueError("Provide observed_at and record with optional host and user.")
-    record = flow["record"]
-    if isinstance(record, dict) and set(record) == set(EXTENDED_FEATURES):
-        network = analyze_extended(record, policy=network_policy)
-    else:
-        if network_policy != "balanced":
-            raise ValueError("Only extended eight-field records support another cutoff.")
-        network = analyze_reupload(record)
+    network = predict_network(flow["record"], network_policy, explain=explain, reference=reference)
     return correlate(flow, network, activity_csv, observations)
 
 
-def get_incident_demo():
+def get_incident_demo(*, extended=False):
     """The flow and its association with both activity windows are synthetic."""
     demo = get_activity_demo()
     flow = dict(observed_at="2026-01-01T06:22:00Z", host="demo-host", user="demo-user",
                 record=dict(dur=.25, spkts=10, sbytes=840, rate=76.))
-    return dict(demo=True, source="Synthetic correlation walkthrough",
-                incident=review_incident(flow, demo["csv"]))
+    if extended:
+        flow["record"].update(dpkts=8, dbytes=960, sttl=62, ct_dst_sport_ltm=1)
+    incident = review_incident(flow, demo["csv"], network_policy="auto", explain=extended)
+    incident["source"] = "synthetic"
+    return dict(demo=True, source="Synthetic correlation walkthrough", incident=incident)
+
+
+def incident_json(incident, *, include_identifiers=False):
+    """Export a completed review without running models again. Omit pseudonyms by default."""
+    from copy import deepcopy
+    from correlation import assess
+    if not isinstance(incident, dict) or incident.get("schema_version") != 1:
+        raise ValueError("Supply a completed review_incident result.")
+    if type(include_identifiers) is not bool:
+        raise ValueError("include_identifiers must be boolean.")
+    report = deepcopy(incident)
+    network = report["network"]
+    if network["prediction"] != ("Attack" if network["score"] >= network["threshold"] else "Normal"):
+        raise ValueError("Network score and prediction disagree. Re-run the investigation.")
+    expected = assess(report["network"], report["activity"], report["model_evidence"])
+    if any(report.get(key) != value for key, value in expected.items()):
+        raise ValueError("Review priority or evidence has changed. Re-run the investigation.")
+    report["identifiers_included"] = include_identifiers
+    if not include_identifiers:
+        report.pop("entities", None)
+        for row in report["activity"]:
+            row.pop("entity", None)
+    return json.dumps(report, indent=2, allow_nan=False)
 
 
 def get_extended_results():
@@ -207,29 +216,16 @@ def get_hybrid_benchmark():
     return summary
 
 
-def _extended_values(record):
-    if not isinstance(record, dict) or set(record) != set(EXTENDED_FEATURES):
-        raise ValueError("Provide exactly " + ", ".join(EXTENDED_FEATURES) + ".")
-    values = _validate({k: record[k] for k in FEATURES})
-    for key in EXTENDED_FEATURES[len(FEATURES):]:
-        try:
-            value = float(record[key])
-        except (TypeError, ValueError, OverflowError):
-            raise ValueError(f"Invalid number for {key}.") from None
-        if isinstance(record[key], bool) or not value.is_integer() or value < 0:
-            raise ValueError(f"{key} must be a nonnegative whole number.")
-        if key == "sttl" and value > 255:
-            raise ValueError("sttl must be between 0 and 255.")
-        values.append(value)
-    return values
+def _network_predictor(fields, policy):
+    """Return one verified model, threshold and row scorer for the entire request."""
+    import numpy as np
+    import qshield_reupload as qr
+    from network_hybrid import POLICIES, load_predictor
+    if fields == FEATURES:
+        checkpoint = _checkpoint()
+        name = "VQC ring" if checkpoint["entangled"] else "VQC independent"
+        return name, checkpoint["threshold"], lambda rows: qr.predict_checkpoint(rows, checkpoint)
 
-
-def analyze_extended(record, policy="balanced"):
-    """Score eight fields with the original VQC or an explicit hybrid policy."""
-    from network_hybrid import POLICIES
-    if policy not in ("balanced", "conservative", *POLICIES):
-        raise ValueError("Choose balanced, conservative, hybrid or hybrid_recall.")
-    values = _extended_values(record)
     report = get_extended_results()
     weights = (ROOT / "extended_vqc.json").read_bytes()
     if hashlib.sha256(weights).hexdigest() != report["checkpoint_sha256"]:
@@ -239,17 +235,39 @@ def analyze_extended(record, policy="balanced"):
             or not checkpoint["entangled"]):
         raise ValueError("Unexpected extended checkpoint configuration.")
     if policy in POLICIES:
-        from network_hybrid import predict
-        start = perf_counter()
-        score, cutoff = predict(values, checkpoint, report["checkpoint_sha256"], policy)
-        return dict(_result("Hybrid VQC ring + boosting", score, cutoff, start), policy=policy)
-    import numpy as np
-    import qshield_reupload as qr
+        predict_rows, cutoff = load_predictor(checkpoint, report["checkpoint_sha256"], policy)
+        return "Hybrid VQC ring + boosting", cutoff, predict_rows
     cutoff = report["standard"]["models"]["VQC ring"][policy]["threshold"]
+    model = qr.restore(checkpoint)
+
+    def predict_rows(rows):
+        encoded = qr.encode(np.asarray(rows, dtype=float), checkpoint["knots"])
+        return qr.evaluate(model, encoded)[0]
+    return "Extended VQC ring", cutoff, predict_rows
+
+
+def predict_network(record, policy="balanced", *, explain=False, reference=None):
+    """Select a compatible saved model, with optional exact feature contributions."""
+    if type(explain) is not bool or (reference is not None and not explain):
+        raise ValueError("Use a boolean explain flag and supply a reference only with explain=True.")
+    fields, policy = resolve(record, policy)
+    values = validate(record, fields)
+    name, cutoff, predict_rows = _network_predictor(fields, policy)
+    if not isfinite(cutoff) or not 0 <= cutoff <= 1:
+        raise ValueError("Invalid network decision threshold.")
     start = perf_counter()
-    encoded = qr.encode(np.array([values]), checkpoint["knots"])
-    score = float(qr.evaluate(qr.restore(checkpoint), encoded)[0][0])
-    return dict(_result("Extended VQC ring", score, cutoff, start), policy=policy)
+    score = float(predict_rows([values])[0])
+    result = dict(_result(name, score, cutoff, start), policy=policy)
+    if explain:
+        result["explanation"] = attribution(fields, values, reference, predict_rows, score)
+    return result
+
+
+def analyze_extended(record, policy="balanced"):
+    """Compatibility entry point for eight-field records only."""
+    if not isinstance(record, dict) or set(record) != set(EXTENDED_FEATURES):
+        raise ValueError("Provide exactly " + ", ".join(EXTENDED_FEATURES) + ".")
+    return predict_network(record, policy)
 
 
 def _checkpoint():
@@ -257,6 +275,11 @@ def _checkpoint():
     report = get_experiments()
     if checkpoint["features"] != list(FEATURES) or checkpoint["sha256"] != report["sha256"]:
         raise ValueError("Feature order or data mismatch in reupload.json")
+    name = "VQC ring" if checkpoint["entangled"] else "VQC independent"
+    standard = report["standard"]
+    if (name != standard["selected_circuit"] or
+            checkpoint["threshold"] != standard["models"][name]["threshold"]):
+        raise ValueError("Circuit or threshold mismatch in reupload.json")
     return checkpoint
 
 
@@ -268,56 +291,30 @@ def _result(name, score, threshold, start):
 
 
 def analyze_reupload(record):
-    """Lightweight checkpoint prediction. No dataset files needed."""
-    values = _validate(record)
-    from qshield_reupload import predict_checkpoint
-    checkpoint = _checkpoint()
-    start = perf_counter()
-    score = predict_checkpoint([values], checkpoint)[0]
-    name = "VQC ring" if checkpoint["entangled"] else "VQC independent"
-    return _result(name, score, checkpoint["threshold"], start)
+    """Compatibility entry point for four-field network predictions."""
+    if not isinstance(record, dict) or set(record) != set(FEATURES):
+        raise ValueError("Provide exactly " + ", ".join(FEATURES) + ".")
+    result = predict_network(record)
+    result.pop("policy")
+    return result
 
 
-def explain_record(record, reference=None):
-    """Exact single-reference Shapley values on the re-upload circuit score."""
-    from math import comb
-    from qshield_reupload import predict_checkpoint
-    values = _validate(record)
-    # Normal training row nearest to the four marginal median ranks.
-    source = "UNSW-NB15 normal training row 3206" if reference is None else "User reference"
-    if reference is None:
-        reference = dict(dur=0.032206, spkts=12, sbytes=1064, rate=776.252899)
-    base = _validate(reference)
-    checkpoint = _checkpoint()
-    n = len(FEATURES)
-    # Recompute all derived fields after replacing each subset of raw inputs.
-    rows = [[values[i] if mask & (1 << i) else base[i] for i in range(n)]
-            for mask in range(1 << n)]
-    scores = predict_checkpoint(rows, checkpoint).tolist()
-    if not all(isfinite(x) for x in scores):
-        raise RuntimeError("Invalid coalition scores")
-    effects = []
-    for i, feature in enumerate(FEATURES):
-        bit = 1 << i
-        delta = sum((scores[mask | bit] - scores[mask]) /
-                    (n * comb(n - 1, mask.bit_count()))
-                    for mask in range(1 << n) if not mask & bit)
-        effects.append(dict(feature=feature, value=values[i], reference=base[i],
-                            contribution=delta))
-    effects.sort(key=lambda item: -abs(item["contribution"]))
-    threshold = checkpoint["threshold"]
-    return dict(model="VQC ring" if checkpoint["entangled"] else "VQC independent",
-                reference_source=source, reference_score=scores[0], score=scores[-1],
-                threshold=threshold, prediction="Attack" if scores[-1] >= threshold else "Normal",
-                contributions=effects)
+def explain_record(record, reference=None, *, policy="balanced"):
+    """Return the original flat explanation layout for either input schema."""
+    prediction = predict_network(record, policy, explain=True, reference=reference)
+    fields = ("model", "score", "threshold", "prediction")
+    result = {key: prediction[key] for key in fields}
+    if len(record) == len(EXTENDED_FEATURES):
+        result["policy"] = prediction["policy"]
+    return {**result, **prediction["explanation"]}
 
 
-def investigation_html(record, activity_csv=None):
+def investigation_html(record, activity_csv=None, *, policy="balanced"):
     """Return standalone HTML. Omitted activity input uses the labelled demo."""
     from investigation import render
     demo = activity_csv is None
     results = get_activity_demo()["results"] if demo else analyze_activity_csv(activity_csv)
-    return render(explain_record(record), results, demo)
+    return render(explain_record(record, policy=policy), results, demo)
 
 
 @lru_cache(maxsize=1)

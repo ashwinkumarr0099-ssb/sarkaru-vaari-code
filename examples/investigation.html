@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>QShield | Investigation report</title>
+    <style>
+    *{box-sizing:border-box}body{margin:auto;max-width:920px;padding:4%;font:16px/1.5
+    system-ui,sans-serif;color:#163144;background:#f4f7f8}header{border-top:5px solid #097b73;
+    padding-top:14px}h1,h2,h3,p{margin:6px 0}h1{font-size:clamp(26px,4vw,40px);
+    letter-spacing:-1px}h2{margin-top:24px;font-size:22px}h3{font-size:17px}
+    b{color:#076c63}article{background:white;padding:18px;margin:12px 0;
+    border:1px solid #d1dfe4;border-radius:10px;break-inside:avoid;overflow:auto}
+    small,footer{color:#496272}strong{float:right;color:#923b20}table{width:100%;
+    border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;margin:10px 0}
+    th,td{text-align:right;padding:7px;border-bottom:1px solid #e2ebed}th:first-child,
+    td:first-child{text-align:left}th{color:#496272;font-weight:500}.bar{width:32%;
+    background:linear-gradient(90deg,transparent 49.6%,#a0b2bd 49.6% 50.4%,transparent 50.4%)}
+    @media print{body{padding:0;font-size:13px;background:white}*{print-color-adjust:exact}}
+    </style><header><b>QSHIELD &nbsp; / &nbsp; OFFLINE REVIEW</b>
+    <h1>Investigation report</h1>These panels examine separate inputs.
+    No link between the network record, user and host has been established.</header>
+    <h2>01 &nbsp; Network prediction</h2>
+    <article><strong>Attack · 0.8410</strong>
+    <h3>VQC ring · simulated circuit</h3>
+    <small>Threshold 0.5598 · Reference score 0.1197
+    · UNSW-NB15 normal training row 3206</small>
+    <table><thead><tr><th>Feature</th><th>Reference</th><th>Input</th>
+    <th>Lower ← 0 → Higher</th><th>Effect</th></tr></thead><tbody><tr><td>dur</td><td>0.032206</td>
+        <td>0.224524</td><td class="bar"><div style="margin-left:50%;width:29.708983562886715%;
+        background:#b74727;height:10px"></div></td><td>+0.5942</td></tr><tr><td>spkts</td><td>12</td>
+        <td>10</td><td class="bar"><div style="margin-left:50%;width:10.557674802839756%;
+        background:#b74727;height:10px"></div></td><td>+0.2112</td></tr><tr><td>rate</td><td>776.2529</td>
+        <td>75.715734</td><td class="bar"><div style="margin-left:47.75124868998925%;width:2.248751310010751%;
+        background:#087b73;height:10px"></div></td><td>-0.0450</td></tr><tr><td>sbytes</td><td>1064</td>
+        <td>830</td><td class="bar"><div style="margin-left:48.04450937857231%;width:1.955490621427695%;
+        background:#087b73;height:10px"></div></td><td>-0.0391</td></tr></tbody></table>
+    <small>Signed Shapley contributions sum to the difference from the reference.
+    These explain the model score, not causality or a confirmed incident.</small></article>
+    <h2>02 &nbsp; User and system activity</h2><b>Synthetic activity demo</b>
+    <p>52 windows · 40 with insufficient history · 2 flagged.
+    Showing 2 highest-scoring windows.</p>
+    <article><strong>Critical · 100/100</strong>
+        <h3>System · demo-host</h3>
+        <small>2026-01-01 06:15 UTC · 25 earlier windows</small>
+        <table><thead><tr><th>Signal</th><th>Observed</th><th>Median</th><th>Trigger</th>
+        </tr></thead><tbody><tr><td>Outbound Mb</td><td>390</td><td>15</td><td>45</td></tr><tr><td>Cpu Pct</td><td>96</td><td>26</td><td>41</td></tr><tr><td>Process Starts</td><td>60</td><td>4</td><td>16</td></tr></tbody></table></article><article><strong>High · 70/100</strong>
+        <h3>User · demo-user</h3>
+        <small>2026-01-01 06:15 UTC · 25 earlier windows</small>
+        <table><thead><tr><th>Signal</th><th>Observed</th><th>Median</th><th>Trigger</th>
+        </tr></thead><tbody><tr><td>Failed Logins</td><td>12</td><td>0</td><td>3</td></tr><tr><td>Resources Accessed</td><td>48</td><td>5</td><td>20</td></tr></tbody></table></article>
+    <footer>Activity scores are rule-based review priorities. Compare unusual values with
+    scheduled jobs and authorized activity before escalating. This is an offline snapshot.</footer>
+    </html>

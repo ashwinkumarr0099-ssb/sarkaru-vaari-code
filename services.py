@@ -7,6 +7,7 @@ from math import isfinite
 import os
 import json
 import hashlib
+from activity import analyze_activity, analyze_activity_csv, get_activity_demo
 
 FEATURES = ("dur", "spkts", "sbytes", "rate")
 MODELS = ("Quantum VQC", "Logistic Regression", "Random Forest")
@@ -160,6 +161,48 @@ def analyze_reupload(record):
     score = predict_checkpoint([values], checkpoint)[0]
     name = "VQC ring" if checkpoint["entangled"] else "VQC independent"
     return _result(name, score, checkpoint["threshold"], start)
+
+
+def explain_record(record, reference=None):
+    """Exact single-reference Shapley values on the re-upload circuit score."""
+    from math import comb
+    from qshield_reupload import predict_checkpoint
+    values = _validate(record)
+    # Normal training row nearest to the four marginal median ranks.
+    source = "UNSW-NB15 normal training row 3206" if reference is None else "User reference"
+    if reference is None:
+        reference = dict(dur=0.032206, spkts=12, sbytes=1064, rate=776.252899)
+    base = _validate(reference)
+    checkpoint = _checkpoint()
+    n = len(FEATURES)
+    # Recompute all derived fields after replacing each subset of raw inputs.
+    rows = [[values[i] if mask & (1 << i) else base[i] for i in range(n)]
+            for mask in range(1 << n)]
+    scores = predict_checkpoint(rows, checkpoint).tolist()
+    if not all(isfinite(x) for x in scores):
+        raise RuntimeError("Invalid coalition scores")
+    effects = []
+    for i, feature in enumerate(FEATURES):
+        bit = 1 << i
+        delta = sum((scores[mask | bit] - scores[mask]) /
+                    (n * comb(n - 1, mask.bit_count()))
+                    for mask in range(1 << n) if not mask & bit)
+        effects.append(dict(feature=feature, value=values[i], reference=base[i],
+                            contribution=delta))
+    effects.sort(key=lambda item: -abs(item["contribution"]))
+    threshold = checkpoint["threshold"]
+    return dict(model="VQC ring" if checkpoint["entangled"] else "VQC independent",
+                reference_source=source, reference_score=scores[0], score=scores[-1],
+                threshold=threshold, prediction="Attack" if scores[-1] >= threshold else "Normal",
+                contributions=effects)
+
+
+def investigation_html(record, activity_csv=None):
+    """Return standalone HTML. Omitted activity input uses the labelled demo."""
+    from investigation import render
+    demo = activity_csv is None
+    results = get_activity_demo()["results"] if demo else analyze_activity_csv(activity_csv)
+    return render(explain_record(record), results, demo)
 
 
 @lru_cache(maxsize=1)

@@ -4,18 +4,31 @@ from pathlib import Path
 from time import perf_counter
 from threading import RLock
 from math import isfinite
+import os
+import json
+import hashlib
 
 FEATURES = ("dur", "spkts", "sbytes", "rate")
 MODELS = ("Quantum VQC", "Logistic Regression", "Random Forest")
-DATA = Path(__file__).resolve().parent / "data"
+ROOT = Path(__file__).resolve().parent
+DATA = Path(os.environ.get("QSHIELD_DATA", ROOT / "data"))
+if "QSHIELD_DATA" not in os.environ and not any(DATA.glob("*.csv")) and os.name == "nt":
+    workspace = Path("C:/workspace/QShield/data")
+    if workspace.is_dir():
+        DATA = workspace
 _lock = RLock()
 
 
 def _files():
-    files = {p.name.lower().replace("-", "_"): p for p in DATA.glob("*.csv")}
+    files = {}
+    for p in DATA.glob("*.csv"):
+        key = p.name.lower().replace("-", "_")
+        if key in files and key.startswith("unsw_nb15_"):
+            raise ValueError(f"Duplicate partition in {DATA}: {key}")
+        files[key] = p
     paths = [files.get(f"unsw_nb15_{part}_set.csv") for part in ("training", "testing")]
-    if any(paths) and not all(paths):
-        raise ValueError("Provide both UNSW-NB15 training and testing CSVs in data/.")
+    if (any(paths) or os.environ.get("QSHIELD_DATA")) and not all(paths):
+        raise ValueError(f"Provide both UNSW-NB15 training and testing CSVs in {DATA}.")
     return tuple(p for p in paths if p)
 
 
@@ -46,7 +59,21 @@ def _validate(record):
 @lru_cache(maxsize=1)
 def _fit(signature):
     from qshield_engine import train
-    return train([item[0] for item in signature], FEATURES)
+    paths = [item[0] for item in signature]
+    checkpoint = None
+    if paths:
+        hashes = [hashlib.sha256(p.read_bytes()).hexdigest() for p in paths]
+        from prepare_unsw import PARTS
+        if hashes == [part[-1] for part in reversed(PARTS)]:
+            raise ValueError("UNSW-NB15 partitions are reversed. Training requires 175,341 rows.")
+        for file in (DATA.parent / "models" / "vqc.json", ROOT / "vqc_unsw.json"):
+            if file.is_file():
+                candidate = json.loads(file.read_text(encoding="utf-8"))
+                if (candidate.get("version") == 1 and candidate.get("sha256") == hashes
+                        and candidate.get("features") == list(FEATURES)):
+                    checkpoint = candidate
+                    break
+    return train(paths, FEATURES, checkpoint=checkpoint)
 
 
 def _engine():
@@ -85,7 +112,9 @@ def get_benchmark():
     with _lock:
         engine = _engine()
         return dict(train_size=engine.train_size, test_size=len(engine.y),
-                    metrics=[dict(model=name, **row) for name, row in zip(MODELS, engine.metrics)],
+                    metrics=[dict(model=name, **{k: row[k] for k in (
+                        "accuracy", "precision", "recall", "f1", "false_positive_rate")})
+                             for name, row in zip(MODELS, engine.metrics)],
                     loss=deepcopy(engine.loss))
 
 
@@ -95,5 +124,8 @@ def get_replay(limit=10):
         raise ValueError("limit must be an integer from 1 to 100.")
     with _lock:
         engine = _engine()
-        return [dict(record=dict(zip(FEATURES, row.tolist())), actual=_label(label))
-                for row, label in zip(engine.test[:limit], engine.y[:limit])]
+        # Source CSVs may be ordered by class. Keep the replay stable across requests.
+        import random
+        ids = random.Random(42).sample(range(len(engine.y)), min(100, len(engine.y)))
+        return [dict(record=dict(zip(FEATURES, engine.test[i].tolist())),
+                     actual=_label(engine.y[i])) for i in ids[:limit]]

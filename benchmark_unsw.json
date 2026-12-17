@@ -1,0 +1,115 @@
+{
+  "train_size": 175341,
+  "test_size": 82332,
+  "sha256": [
+    "0ebd9eb06d53ae223fbe7948737985e851e00e9c20140508d653de4b1655fdd6",
+    "7ec02e7e44d72bd265716b33fda0c7f2188b658e3a4ae1aa2c4b306134cd818c"
+  ],
+  "features": [
+    "dur",
+    "spkts",
+    "sbytes",
+    "rate"
+  ],
+  "metrics": [
+    {
+      "model": "Quantum VQC",
+      "accuracy": 0.6505247048535199,
+      "precision": 0.6250132117350405,
+      "recall": 0.9131297979352334,
+      "f1": 0.7420872885685857,
+      "false_positive_rate": 0.6712162162162162,
+      "tp": 41394,
+      "fp": 24835,
+      "tn": 12165,
+      "fn": 3938
+    },
+    {
+      "model": "Logistic Regression",
+      "accuracy": 0.6517514453675363,
+      "precision": 0.6423201776866564,
+      "recall": 0.8293258625253684,
+      "f1": 0.723941383759219,
+      "false_positive_rate": 0.5658108108108109,
+      "tp": 37595,
+      "fp": 20935,
+      "tn": 16065,
+      "fn": 7737
+    },
+    {
+      "model": "Random Forest",
+      "accuracy": 0.8539085653208959,
+      "precision": 0.806711854416857,
+      "recall": 0.9661607694343951,
+      "f1": 0.8792660403115715,
+      "false_positive_rate": 0.28362162162162163,
+      "tp": 43798,
+      "fp": 10494,
+      "tn": 26506,
+      "fn": 1534
+    }
+  ],
+  "loss": [
+    0.5783305500930027,
+    0.47878633613049926,
+    0.45697263482786976,
+    0.4554259059676779,
+    0.4554939015193751,
+    0.4554706379880219,
+    0.4555766896381012,
+    0.4559143324174419,
+    0.45566092843967304,
+    0.45555115812806984,
+    0.45555755283838073,
+    0.4555252129905604,
+    0.45566951102894876,
+    0.45566398944931197,
+    0.4555691668438715
+  ],
+  "novel_rows": 46490,
+  "novel_metrics": [
+    {
+      "model": "Quantum VQC",
+      "accuracy": 0.5482254248225424,
+      "precision": 0.4621088349880608,
+      "recall": 0.7911354956699478,
+      "f1": 0.5834308494813463,
+      "false_positive_rate": 0.6136420660238718,
+      "tp": 14708,
+      "fp": 17120,
+      "tn": 10779,
+      "fn": 3883
+    },
+    {
+      "model": "Logistic Regression",
+      "accuracy": 0.5506130350613035,
+      "precision": 0.4523029725135774,
+      "recall": 0.5868430961217793,
+      "f1": 0.5108634575763251,
+      "false_positive_rate": 0.47352951718699593,
+      "tp": 10910,
+      "fp": 13211,
+      "tn": 14688,
+      "fn": 7681
+    },
+    {
+      "model": "Random Forest",
+      "accuracy": 0.7870724887072489,
+      "precision": 0.669514002652313,
+      "recall": 0.923296218600398,
+      "f1": 0.7761875692419001,
+      "false_positive_rate": 0.3037026416717445,
+      "tp": 17165,
+      "fp": 8473,
+      "tn": 19426,
+      "fn": 1426
+    }
+  ],
+  "dataset": "UNSW-NB15",
+  "source": "https://research.unsw.edu.au/projects/unsw-nb15-dataset",
+  "mirror": "https://github.com/tichill/UNSW_DATA",
+  "split": "University partition by row count. Mirror filenames reversed.",
+  "novel_definition": "Test records whose exact raw (dur, spkts, sbytes, rate) tuple was absent from training. This does not measure unseen attack families.",
+  "seed": 42,
+  "threshold": 0.5
+}

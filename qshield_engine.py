@@ -4,13 +4,12 @@ import pandas as pd
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import confusion_matrix, precision_score, recall_score, f1_score
-from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import MinMaxScaler
 
 SEED = 42
 
 
-def _read(path, n, features):
+def _read(path, features):
     frame = pd.read_csv(path, usecols=[*features, "label"])
     data = frame[[*features, "label"]].apply(pd.to_numeric, errors="raise").to_numpy(float)
     x, y = data[:, :-1], data[:, -1]
@@ -18,10 +17,6 @@ def _read(path, n, features):
         raise ValueError("Invalid traffic features in " + path.name)
     if set(y) != {0, 1}:
         raise ValueError("Both binary labels 0 and 1 are required in " + path.name)
-    if len(y) > n:
-        x, _, y, _ = train_test_split(x, y, train_size=n, stratify=y, random_state=SEED)
-    if len(np.unique(y)) != 2:
-        raise ValueError("Sample needs both classes. Increase the sample size.")
     return x, y.astype(int)
 
 
@@ -36,7 +31,7 @@ def _demo():
     return (x[:500], y[:500]), (x[500:], y[500:])
 
 
-def _vqc(x, y):
+def _vqc(x, y, checkpoint=None, progress=None):
     import pennylane as qml
     import torch
     device = qml.device("default.qubit", wires=4)
@@ -57,18 +52,30 @@ def _vqc(x, y):
     inputs = torch.tensor(x, dtype=torch.float64)
     targets = torch.tensor(y, dtype=torch.float64)
     history = []
-    for _ in range(15):
-        optimizer.zero_grad()
-        scores = (1 - circuit(inputs, weights)) / 2
-        loss = torch.nn.functional.binary_cross_entropy(scores.clamp(1e-7, 1-1e-7), targets)
-        loss.backward()
-        optimizer.step()
-        history.append(loss.item())
+    if checkpoint is not None:
+        with torch.no_grad():
+            weights.copy_(torch.tensor(checkpoint["weights"], dtype=torch.float64))
+        history = list(checkpoint["loss"])
+    else:
+        for epoch in range(15):
+            total = 0.0
+            for ids in torch.randperm(len(x), generator=rng).split(2048):
+                optimizer.zero_grad()
+                scores = (1 - circuit(inputs[ids], weights)) / 2
+                loss = torch.nn.functional.binary_cross_entropy(
+                    scores.clamp(1e-7, 1-1e-7), targets[ids])
+                loss.backward()
+                optimizer.step()
+                total += loss.item() * len(ids)
+            history.append(total / len(x))
+            if progress:
+                progress(f"VQC epoch {epoch+1}/15: loss={history[-1]:.6f}")
 
     @torch.no_grad()
     def predict(rows):
-        return ((1 - circuit(torch.as_tensor(rows, dtype=torch.float64), weights)) / 2).numpy()
-    return predict, history
+        batches = torch.as_tensor(rows, dtype=torch.float64).split(2048)
+        return torch.cat([(1 - circuit(batch, weights)) / 2 for batch in batches]).numpy()
+    return predict, history, weights.detach().tolist()
 
 
 def _measure(y, scores):
@@ -80,7 +87,8 @@ def _measure(y, scores):
                 precision=float(precision_score(y, pred, zero_division=0)),
                 recall=float(recall_score(y, pred, zero_division=0)),
                 f1=float(f1_score(y, pred, zero_division=0)),
-                false_positive_rate=float(fp / (fp + tn)))
+                false_positive_rate=float(fp / (fp + tn)),
+                tp=int(tp), fp=int(fp), tn=int(tn), fn=int(fn))
 
 
 class Engine:
@@ -96,9 +104,9 @@ class Engine:
         return notes or ["All four features fall within their training 5th–95th percentiles."]
 
 
-def train(paths, features):
+def train(paths, features, checkpoint=None, progress=None):
     if paths:
-        (a, c), (b, e) = [_read(p, n, features) for p, n in zip(paths, (500, 200))]
+        (a, c), (b, e) = [_read(p, features) for p in paths]
     else:
         (a, c), (b, e) = _demo()
     engine = Engine()
@@ -107,10 +115,17 @@ def train(paths, features):
     engine.bounds = np.percentile(a, [5, 95], axis=0).T
     engine.scaler = MinMaxScaler(clip=True).fit(np.log1p(a))
     x = engine.transform(a)
-    vqc, engine.loss = _vqc(x, c)
+    if progress:
+        progress(f"Training on {len(a)} rows, testing on {len(b)}")
     lr = LogisticRegression(max_iter=500).fit(x, c)
     rf = RandomForestClassifier(n_estimators=80, random_state=SEED).fit(x, c)
+    engine.classical = (lr, rf)
+    if progress:
+        progress("Both classical models fitted. Starting four-qubit VQC.")
+    vqc, engine.loss, engine.weights = _vqc(x, c, checkpoint, progress)
     engine.models = [vqc, lambda z: lr.predict_proba(z)[:, 1],
                      lambda z: rf.predict_proba(z)[:, 1]]
-    engine.metrics = [_measure(e, predict(engine.transform(b))) for predict in engine.models]
+    test_x = engine.transform(b)
+    engine.scores = [predict(test_x) for predict in engine.models]
+    engine.metrics = [_measure(e, scores) for scores in engine.scores]
     return engine

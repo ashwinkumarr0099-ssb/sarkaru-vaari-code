@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# QShield local datasets and trained artifacts
+/data/
+/models/
+*.pcap
+*.pcapng

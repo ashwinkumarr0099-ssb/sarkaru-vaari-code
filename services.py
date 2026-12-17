@@ -144,6 +144,18 @@ def get_activity_benchmark():
     return benchmark()
 
 
+def get_cpu_benchmark():
+    """CPU history policies, original model, and independent series results."""
+    from cpu_detector import cpu_report
+    return cpu_report()
+
+
+def analyze_cpu_series(readings, policy="standard"):
+    """Timestamped CPU series for a single host. No collection or persistence."""
+    from cpu_detector import analyze_cpu_series as analyze
+    return analyze(readings, policy)
+
+
 def analyze_behavior(kind, values, reference=None):
     """Score supplied numeric timings or CPU history, without collecting telemetry."""
     from activity_models import analyze_behavior as predict

@@ -61,7 +61,8 @@ def analyze_behavior(kind, values, reference=None):
     if kind == "typing" and reference is not None:
         features = typing_features(reference, [values])
     elif kind == "cpu" and reference is None:
-        features = cpu_features([values])
+        from cpu_detector import predict_cpu
+        return predict_cpu(values)
     else:
         raise ValueError("Use typing with reference timings or cpu without a reference.")
     report = get_activity_benchmark()

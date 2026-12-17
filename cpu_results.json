@@ -1,0 +1,916 @@
+{
+  "selected": "history",
+  "target": "Inside an annotated CPU anomaly window",
+  "limits": {
+    "standard": 0.1,
+    "quiet": 0.02
+  },
+  "candidates": {
+    "local": {
+      "accuracy": 0.8628787878787879,
+      "precision": 0.07985257985257985,
+      "recall": 0.16169154228855723,
+      "f1": 0.1069078947368421,
+      "false_positive_rate": 0.09962756052141528,
+      "tp": 65,
+      "fp": 749,
+      "tn": 6769,
+      "fn": 337,
+      "balanced_accuracy": 0.531031990883571
+    },
+    "history": {
+      "accuracy": 0.8637626262626262,
+      "precision": 0.08969696969696969,
+      "recall": 0.18407960199004975,
+      "f1": 0.12061939690301549,
+      "false_positive_rate": 0.09989358872040437,
+      "tp": 74,
+      "fp": 751,
+      "tn": 6767,
+      "fn": 328,
+      "balanced_accuracy": 0.5420930066348226
+    }
+  },
+  "fit": [
+    "ec2_cpu_utilization_77c1ca.csv",
+    "ec2_cpu_utilization_825cc2.csv",
+    "ec2_cpu_utilization_5f5533.csv",
+    "ec2_cpu_utilization_fe7f93.csv"
+  ],
+  "validation": [
+    "ec2_cpu_utilization_c6585a.csv",
+    "ec2_cpu_utilization_53ea38.csv"
+  ],
+  "test": [
+    "ec2_cpu_utilization_ac20cd.csv",
+    "ec2_cpu_utilization_24ae8d.csv"
+  ],
+  "models": {
+    "VQC ring": {
+      "standard": {
+        "threshold": 0.10496520251035692,
+        "validation": {
+          "accuracy": 0.8637626262626262,
+          "precision": 0.08969696969696969,
+          "recall": 0.18407960199004975,
+          "f1": 0.12061939690301549,
+          "false_positive_rate": 0.09989358872040437,
+          "tp": 74,
+          "fp": 751,
+          "tn": 6767,
+          "fn": 328,
+          "balanced_accuracy": 0.5420930066348226,
+          "average_precision": 0.06429747954060319,
+          "series": {
+            "ec2_cpu_utilization_c6585a.csv": {
+              "n": 3960,
+              "tp": 0,
+              "fp": 99,
+              "positives": 0,
+              "false_bursts": 23,
+              "windows": 0,
+              "hit": 0
+            },
+            "ec2_cpu_utilization_53ea38.csv": {
+              "n": 3960,
+              "tp": 74,
+              "fp": 652,
+              "positives": 402,
+              "false_bursts": 126,
+              "windows": 2,
+              "hit": 2
+            }
+          }
+        },
+        "test": {
+          "accuracy": 0.8198302469135802,
+          "precision": 0.107981220657277,
+          "recall": 0.12551159618008187,
+          "f1": 0.11608832807570978,
+          "false_positive_rate": 0.1079085616924606,
+          "tp": 92,
+          "fp": 760,
+          "tn": 6283,
+          "fn": 641,
+          "balanced_accuracy": 0.5088015172438106,
+          "average_precision": 0.10327362758599948,
+          "series": {
+            "ec2_cpu_utilization_ac20cd.csv": {
+              "n": 3816,
+              "tp": 74,
+              "fp": 714,
+              "positives": 331,
+              "false_bursts": 202,
+              "windows": 1,
+              "hit": 1
+            },
+            "ec2_cpu_utilization_24ae8d.csv": {
+              "n": 3960,
+              "tp": 18,
+              "fp": 46,
+              "positives": 402,
+              "false_bursts": 24,
+              "windows": 2,
+              "hit": 1
+            }
+          }
+        }
+      },
+      "quiet": {
+        "threshold": 0.19755789637565616,
+        "validation": {
+          "accuracy": 0.9304292929292929,
+          "precision": 0.006622516556291391,
+          "recall": 0.0024875621890547263,
+          "f1": 0.003616636528028933,
+          "false_positive_rate": 0.019952114924181964,
+          "tp": 1,
+          "fp": 150,
+          "tn": 7368,
+          "fn": 401,
+          "balanced_accuracy": 0.4912677236324364,
+          "average_precision": 0.06429747954060319,
+          "series": {
+            "ec2_cpu_utilization_c6585a.csv": {
+              "n": 3960,
+              "tp": 0,
+              "fp": 47,
+              "positives": 0,
+              "false_bursts": 10,
+              "windows": 0,
+              "hit": 0
+            },
+            "ec2_cpu_utilization_53ea38.csv": {
+              "n": 3960,
+              "tp": 1,
+              "fp": 103,
+              "positives": 402,
+              "false_bursts": 17,
+              "windows": 2,
+              "hit": 1
+            }
+          }
+        },
+        "test": {
+          "accuracy": 0.8923611111111112,
+          "precision": 0.08064516129032258,
+          "recall": 0.013642564802182811,
+          "f1": 0.023337222870478413,
+          "false_positive_rate": 0.01618628425386909,
+          "tp": 10,
+          "fp": 114,
+          "tn": 6929,
+          "fn": 723,
+          "balanced_accuracy": 0.4987281402741568,
+          "average_precision": 0.10327362758599948,
+          "series": {
+            "ec2_cpu_utilization_ac20cd.csv": {
+              "n": 3816,
+              "tp": 0,
+              "fp": 96,
+              "positives": 331,
+              "false_bursts": 10,
+              "windows": 1,
+              "hit": 0
+            },
+            "ec2_cpu_utilization_24ae8d.csv": {
+              "n": 3960,
+              "tp": 10,
+              "fp": 18,
+              "positives": 402,
+              "false_bursts": 6,
+              "windows": 2,
+              "hit": 1
+            }
+          }
+        }
+      }
+    },
+    "Boosting": {
+      "standard": {
+        "threshold": 0.32189298949303413,
+        "validation": {
+          "accuracy": 0.8569444444444444,
+          "precision": 0.001364256480218281,
+          "recall": 0.0024875621890547263,
+          "f1": 0.001762114537444934,
+          "false_positive_rate": 0.09736632083000799,
+          "tp": 1,
+          "fp": 732,
+          "tn": 6786,
+          "fn": 401,
+          "balanced_accuracy": 0.4525606206795234,
+          "average_precision": 0.03626587331005242,
+          "series": {
+            "ec2_cpu_utilization_c6585a.csv": {
+              "n": 3960,
+              "tp": 0,
+              "fp": 589,
+              "positives": 0,
+              "false_bursts": 122,
+              "windows": 0,
+              "hit": 0
+            },
+            "ec2_cpu_utilization_53ea38.csv": {
+              "n": 3960,
+              "tp": 1,
+              "fp": 143,
+              "positives": 402,
+              "false_bursts": 13,
+              "windows": 2,
+              "hit": 1
+            }
+          }
+        },
+        "test": {
+          "accuracy": 0.8204732510288066,
+          "precision": 0.1140861466821886,
+          "recall": 0.13369713506139155,
+          "f1": 0.12311557788944724,
+          "false_positive_rate": 0.10805054664205595,
+          "tp": 98,
+          "fp": 761,
+          "tn": 6282,
+          "fn": 635,
+          "balanced_accuracy": 0.5128232942096678,
+          "average_precision": 0.12573426107540023,
+          "series": {
+            "ec2_cpu_utilization_ac20cd.csv": {
+              "n": 3816,
+              "tp": 17,
+              "fp": 225,
+              "positives": 331,
+              "false_bursts": 18,
+              "windows": 1,
+              "hit": 1
+            },
+            "ec2_cpu_utilization_24ae8d.csv": {
+              "n": 3960,
+              "tp": 81,
+              "fp": 536,
+              "positives": 402,
+              "false_bursts": 99,
+              "windows": 2,
+              "hit": 2
+            }
+          }
+        }
+      },
+      "quiet": {
+        "threshold": 0.6969170723645888,
+        "validation": {
+          "accuracy": 0.9318181818181818,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "false_positive_rate": 0.018355945730247406,
+          "tp": 0,
+          "fp": 138,
+          "tn": 7380,
+          "fn": 402,
+          "balanced_accuracy": 0.49082202713487627,
+          "average_precision": 0.03626587331005242,
+          "series": {
+            "ec2_cpu_utilization_c6585a.csv": {
+              "n": 3960,
+              "tp": 0,
+              "fp": 42,
+              "positives": 0,
+              "false_bursts": 3,
+              "windows": 0,
+              "hit": 0
+            },
+            "ec2_cpu_utilization_53ea38.csv": {
+              "n": 3960,
+              "tp": 0,
+              "fp": 96,
+              "positives": 402,
+              "false_bursts": 3,
+              "windows": 2,
+              "hit": 0
+            }
+          }
+        },
+        "test": {
+          "accuracy": 0.8863168724279835,
+          "precision": 0.18930041152263374,
+          "recall": 0.06275579809004093,
+          "f1": 0.0942622950819672,
+          "false_positive_rate": 0.02797103507028255,
+          "tp": 46,
+          "fp": 197,
+          "tn": 6846,
+          "fn": 687,
+          "balanced_accuracy": 0.5173923815098791,
+          "average_precision": 0.12573426107540023,
+          "series": {
+            "ec2_cpu_utilization_ac20cd.csv": {
+              "n": 3816,
+              "tp": 10,
+              "fp": 145,
+              "positives": 331,
+              "false_bursts": 9,
+              "windows": 1,
+              "hit": 1
+            },
+            "ec2_cpu_utilization_24ae8d.csv": {
+              "n": 3960,
+              "tp": 36,
+              "fp": 52,
+              "positives": 402,
+              "false_bursts": 6,
+              "windows": 2,
+              "hit": 1
+            }
+          }
+        }
+      }
+    },
+    "Original VQC": {
+      "standard": {
+        "threshold": 0.08516721427440645,
+        "validation": {
+          "accuracy": 0.8753787878787879,
+          "precision": 0.18102508178844057,
+          "recall": 0.4129353233830846,
+          "f1": 0.2517058377558757,
+          "false_positive_rate": 0.09989358872040437,
+          "tp": 166,
+          "fp": 751,
+          "tn": 6767,
+          "fn": 236,
+          "balanced_accuracy": 0.6565208673313401,
+          "average_precision": 0.2358424602129327,
+          "series": {
+            "ec2_cpu_utilization_c6585a.csv": {
+              "n": 3960,
+              "tp": 0,
+              "fp": 26,
+              "positives": 0,
+              "false_bursts": 25,
+              "windows": 0,
+              "hit": 0
+            },
+            "ec2_cpu_utilization_53ea38.csv": {
+              "n": 3960,
+              "tp": 166,
+              "fp": 725,
+              "positives": 402,
+              "false_bursts": 406,
+              "windows": 2,
+              "hit": 2
+            }
+          }
+        },
+        "test": {
+          "accuracy": 0.65625,
+          "precision": 0.10343417825020441,
+          "recall": 0.3451568894952251,
+          "f1": 0.15916955017301038,
+          "false_positive_rate": 0.311372994462587,
+          "tp": 253,
+          "fp": 2193,
+          "tn": 4850,
+          "fn": 480,
+          "balanced_accuracy": 0.5168919475163191,
+          "average_precision": 0.1041546565138809,
+          "series": {
+            "ec2_cpu_utilization_ac20cd.csv": {
+              "n": 3816,
+              "tp": 180,
+              "fp": 1745,
+              "positives": 331,
+              "false_bursts": 411,
+              "windows": 1,
+              "hit": 1
+            },
+            "ec2_cpu_utilization_24ae8d.csv": {
+              "n": 3960,
+              "tp": 73,
+              "fp": 448,
+              "positives": 402,
+              "false_bursts": 219,
+              "windows": 2,
+              "hit": 2
+            }
+          }
+        }
+      },
+      "quiet": {
+        "threshold": 0.10025795549154283,
+        "validation": {
+          "accuracy": 0.9415404040404041,
+          "precision": 0.3723849372384937,
+          "recall": 0.22139303482587064,
+          "f1": 0.27769110764430577,
+          "false_positive_rate": 0.019952114924181964,
+          "tp": 89,
+          "fp": 150,
+          "tn": 7368,
+          "fn": 313,
+          "balanced_accuracy": 0.6007204599508443,
+          "average_precision": 0.2358424602129327,
+          "series": {
+            "ec2_cpu_utilization_c6585a.csv": {
+              "n": 3960,
+              "tp": 0,
+              "fp": 4,
+              "positives": 0,
+              "false_bursts": 4,
+              "windows": 0,
+              "hit": 0
+            },
+            "ec2_cpu_utilization_53ea38.csv": {
+              "n": 3960,
+              "tp": 89,
+              "fp": 146,
+              "positives": 402,
+              "false_bursts": 109,
+              "windows": 2,
+              "hit": 2
+            }
+          }
+        },
+        "test": {
+          "accuracy": 0.7602880658436214,
+          "precision": 0.11293634496919917,
+          "recall": 0.22510231923601637,
+          "f1": 0.1504102096627165,
+          "false_positive_rate": 0.18401249467556438,
+          "tp": 165,
+          "fp": 1296,
+          "tn": 5747,
+          "fn": 568,
+          "balanced_accuracy": 0.520544912280226,
+          "average_precision": 0.1041546565138809,
+          "series": {
+            "ec2_cpu_utilization_ac20cd.csv": {
+              "n": 3816,
+              "tp": 115,
+              "fp": 1015,
+              "positives": 331,
+              "false_bursts": 312,
+              "windows": 1,
+              "hit": 1
+            },
+            "ec2_cpu_utilization_24ae8d.csv": {
+              "n": 3960,
+              "tp": 50,
+              "fp": 281,
+              "positives": 402,
+              "false_bursts": 123,
+              "windows": 2,
+              "hit": 2
+            }
+          }
+        }
+      },
+      "original": {
+        "threshold": 0.08444761484861374,
+        "test": {
+          "accuracy": 0.6496913580246914,
+          "precision": 0.10291184682887913,
+          "recall": 0.3519781718963165,
+          "f1": 0.15925925925925927,
+          "false_positive_rate": 0.31932415163992617,
+          "tp": 258,
+          "fp": 2249,
+          "tn": 4794,
+          "fn": 475,
+          "balanced_accuracy": 0.5163270101281953,
+          "average_precision": 0.1041546565138809,
+          "series": {
+            "ec2_cpu_utilization_ac20cd.csv": {
+              "n": 3816,
+              "tp": 181,
+              "fp": 1791,
+              "positives": 331,
+              "false_bursts": 422,
+              "windows": 1,
+              "hit": 1
+            },
+            "ec2_cpu_utilization_24ae8d.csv": {
+              "n": 3960,
+              "tp": 77,
+              "fp": 458,
+              "positives": 402,
+              "false_bursts": 223,
+              "windows": 2,
+              "hit": 2
+            }
+          }
+        }
+      }
+    },
+    "sustained": {
+      "standard": {
+        "threshold": 0.8648180242634317,
+        "fallback_threshold": 0.08516721427440645,
+        "validation": {
+          "accuracy": 0.8734848484848485,
+          "precision": 0.16592427616926503,
+          "recall": 0.3706467661691542,
+          "f1": 0.22923076923076924,
+          "false_positive_rate": 0.09962756052141528,
+          "tp": 149,
+          "fp": 749,
+          "tn": 6769,
+          "fn": 253,
+          "balanced_accuracy": 0.6355096028238695,
+          "series": {
+            "ec2_cpu_utilization_c6585a.csv": {
+              "n": 3960,
+              "tp": 0,
+              "fp": 458,
+              "positives": 0,
+              "false_bursts": 84,
+              "windows": 0,
+              "hit": 0
+            },
+            "ec2_cpu_utilization_53ea38.csv": {
+              "n": 3960,
+              "tp": 149,
+              "fp": 291,
+              "positives": 402,
+              "false_bursts": 30,
+              "windows": 2,
+              "hit": 2
+            }
+          }
+        },
+        "test": {
+          "accuracy": 0.757201646090535,
+          "precision": 0.10089841050449205,
+          "recall": 0.19918144611186903,
+          "f1": 0.13394495412844037,
+          "false_positive_rate": 0.18472241942354112,
+          "tp": 146,
+          "fp": 1301,
+          "tn": 5742,
+          "fn": 587,
+          "balanced_accuracy": 0.507229513344164,
+          "series": {
+            "ec2_cpu_utilization_ac20cd.csv": {
+              "n": 3816,
+              "tp": 103,
+              "fp": 642,
+              "positives": 331,
+              "false_bursts": 52,
+              "windows": 1,
+              "hit": 1
+            },
+            "ec2_cpu_utilization_24ae8d.csv": {
+              "n": 3960,
+              "tp": 43,
+              "fp": 659,
+              "positives": 402,
+              "false_bursts": 28,
+              "windows": 2,
+              "hit": 2
+            }
+          }
+        }
+      },
+      "quiet": {
+        "threshold": 0.9757365684575391,
+        "fallback_threshold": 0.10025795549154283,
+        "validation": {
+          "accuracy": 0.9406565656565656,
+          "precision": 0.3521739130434783,
+          "recall": 0.20149253731343283,
+          "f1": 0.2563291139240506,
+          "false_positive_rate": 0.01981910082468742,
+          "tp": 81,
+          "fp": 149,
+          "tn": 7369,
+          "fn": 321,
+          "balanced_accuracy": 0.5908367182443727,
+          "series": {
+            "ec2_cpu_utilization_c6585a.csv": {
+              "n": 3960,
+              "tp": 0,
+              "fp": 95,
+              "positives": 0,
+              "false_bursts": 22,
+              "windows": 0,
+              "hit": 0
+            },
+            "ec2_cpu_utilization_53ea38.csv": {
+              "n": 3960,
+              "tp": 81,
+              "fp": 54,
+              "positives": 402,
+              "false_bursts": 8,
+              "windows": 2,
+              "hit": 2
+            }
+          }
+        },
+        "test": {
+          "accuracy": 0.8603395061728395,
+          "precision": 0.10864745011086474,
+          "recall": 0.06684856753069578,
+          "f1": 0.08277027027027027,
+          "false_positive_rate": 0.05707794973732784,
+          "tp": 49,
+          "fp": 402,
+          "tn": 6641,
+          "fn": 684,
+          "balanced_accuracy": 0.5048853088966839,
+          "series": {
+            "ec2_cpu_utilization_ac20cd.csv": {
+              "n": 3816,
+              "tp": 37,
+              "fp": 210,
+              "positives": 331,
+              "false_bursts": 29,
+              "windows": 1,
+              "hit": 1
+            },
+            "ec2_cpu_utilization_24ae8d.csv": {
+              "n": 3960,
+              "tp": 12,
+              "fp": 192,
+              "positives": 402,
+              "false_bursts": 18,
+              "windows": 2,
+              "hit": 1
+            }
+          }
+        }
+      }
+    },
+    "peak": {
+      "standard": {
+        "threshold": 0.9050000000000001,
+        "fallback_threshold": 0.08516721427440645,
+        "validation": {
+          "accuracy": 0.872979797979798,
+          "precision": 0.16369710467706014,
+          "recall": 0.3656716417910448,
+          "f1": 0.22615384615384615,
+          "false_positive_rate": 0.09989358872040437,
+          "tp": 147,
+          "fp": 751,
+          "tn": 6767,
+          "fn": 255,
+          "balanced_accuracy": 0.6328890265353202,
+          "series": {
+            "ec2_cpu_utilization_c6585a.csv": {
+              "n": 3960,
+              "tp": 0,
+              "fp": 470,
+              "positives": 0,
+              "false_bursts": 8,
+              "windows": 0,
+              "hit": 0
+            },
+            "ec2_cpu_utilization_53ea38.csv": {
+              "n": 3960,
+              "tp": 147,
+              "fp": 281,
+              "positives": 402,
+              "false_bursts": 17,
+              "windows": 2,
+              "hit": 2
+            }
+          }
+        },
+        "test": {
+          "accuracy": 0.7636316872427984,
+          "precision": 0.04526748971193416,
+          "recall": 0.07503410641200546,
+          "f1": 0.05646817248459959,
+          "false_positive_rate": 0.16470254153059777,
+          "tp": 55,
+          "fp": 1160,
+          "tn": 5883,
+          "fn": 678,
+          "balanced_accuracy": 0.4551657824407038,
+          "series": {
+            "ec2_cpu_utilization_ac20cd.csv": {
+              "n": 3816,
+              "tp": 45,
+              "fp": 843,
+              "positives": 331,
+              "false_bursts": 34,
+              "windows": 1,
+              "hit": 1
+            },
+            "ec2_cpu_utilization_24ae8d.csv": {
+              "n": 3960,
+              "tp": 10,
+              "fp": 317,
+              "positives": 402,
+              "false_bursts": 7,
+              "windows": 2,
+              "hit": 1
+            }
+          }
+        }
+      },
+      "quiet": {
+        "threshold": 0.9861351819757367,
+        "fallback_threshold": 0.10025795549154283,
+        "validation": {
+          "accuracy": 0.9382575757575757,
+          "precision": 0.2938388625592417,
+          "recall": 0.15422885572139303,
+          "f1": 0.20228384991843393,
+          "false_positive_rate": 0.01981910082468742,
+          "tp": 62,
+          "fp": 149,
+          "tn": 7369,
+          "fn": 340,
+          "balanced_accuracy": 0.5672048774483528,
+          "series": {
+            "ec2_cpu_utilization_c6585a.csv": {
+              "n": 3960,
+              "tp": 0,
+              "fp": 94,
+              "positives": 0,
+              "false_bursts": 7,
+              "windows": 0,
+              "hit": 0
+            },
+            "ec2_cpu_utilization_53ea38.csv": {
+              "n": 3960,
+              "tp": 62,
+              "fp": 55,
+              "positives": 402,
+              "false_bursts": 9,
+              "windows": 2,
+              "hit": 2
+            }
+          }
+        },
+        "test": {
+          "accuracy": 0.8726851851851852,
+          "precision": 0.09206349206349207,
+          "recall": 0.03956343792633015,
+          "f1": 0.05534351145038168,
+          "false_positive_rate": 0.04060769558426807,
+          "tp": 29,
+          "fp": 286,
+          "tn": 6757,
+          "fn": 704,
+          "balanced_accuracy": 0.49947787117103104,
+          "series": {
+            "ec2_cpu_utilization_ac20cd.csv": {
+              "n": 3816,
+              "tp": 29,
+              "fp": 186,
+              "positives": 331,
+              "false_bursts": 25,
+              "windows": 1,
+              "hit": 1
+            },
+            "ec2_cpu_utilization_24ae8d.csv": {
+              "n": 3960,
+              "tp": 0,
+              "fp": 100,
+              "positives": 402,
+              "false_bursts": 7,
+              "windows": 2,
+              "hit": 0
+            }
+          }
+        }
+      }
+    }
+  },
+  "checkpoint_sha256": "a481defc974eba6d17bf1a59eb39ac3708854ccaaddb9c14d87d109495fbf83a",
+  "adaptive": "sustained",
+  "external": {
+    "original": {
+      "accuracy": 0.2093239371176334,
+      "precision": 0.0705887907833231,
+      "recall": 0.6701030927835051,
+      "f1": 0.1277231952157198,
+      "false_positive_rate": 0.8342445433354524,
+      "tp": 1495,
+      "fp": 19684,
+      "tn": 3911,
+      "fn": 736,
+      "balanced_accuracy": 0.4179292747240263,
+      "average_precision": 0.07556567582863621,
+      "series": {
+        "rds_cpu_utilization_e47b3b.csv": {
+          "n": 3960,
+          "tp": 288,
+          "fp": 2084,
+          "positives": 402,
+          "false_bursts": 448,
+          "windows": 2,
+          "hit": 2
+        },
+        "rds_cpu_utilization_cc0c53.csv": {
+          "n": 3888,
+          "tp": 218,
+          "fp": 2194,
+          "positives": 330,
+          "false_bursts": 425,
+          "windows": 2,
+          "hit": 2
+        },
+        "cpu_utilization_asg_misconfiguration.csv": {
+          "n": 17978,
+          "tp": 989,
+          "fp": 15406,
+          "positives": 1499,
+          "false_bursts": 710,
+          "windows": 1,
+          "hit": 1
+        }
+      }
+    },
+    "standard": {
+      "accuracy": 0.7925733756679315,
+      "precision": 0.13014671083767157,
+      "recall": 0.24652622142536978,
+      "f1": 0.17035775127768313,
+      "false_positive_rate": 0.15579571943208306,
+      "tp": 550,
+      "fp": 3676,
+      "tn": 19919,
+      "fn": 1681,
+      "balanced_accuracy": 0.5453652509966433,
+      "series": {
+        "rds_cpu_utilization_e47b3b.csv": {
+          "n": 3960,
+          "tp": 185,
+          "fp": 392,
+          "positives": 402,
+          "false_bursts": 33,
+          "windows": 2,
+          "hit": 2
+        },
+        "rds_cpu_utilization_cc0c53.csv": {
+          "n": 3888,
+          "tp": 83,
+          "fp": 487,
+          "positives": 330,
+          "false_bursts": 41,
+          "windows": 2,
+          "hit": 2
+        },
+        "cpu_utilization_asg_misconfiguration.csv": {
+          "n": 17978,
+          "tp": 282,
+          "fp": 2797,
+          "positives": 1499,
+          "false_bursts": 228,
+          "windows": 1,
+          "hit": 1
+        }
+      }
+    },
+    "quiet": {
+      "accuracy": 0.8853480988151475,
+      "precision": 0.19532554257095158,
+      "recall": 0.10488570147915732,
+      "f1": 0.13648293963254593,
+      "false_positive_rate": 0.04085611358338631,
+      "tp": 234,
+      "fp": 964,
+      "tn": 22631,
+      "fn": 1997,
+      "balanced_accuracy": 0.5320147939478855,
+      "series": {
+        "rds_cpu_utilization_e47b3b.csv": {
+          "n": 3960,
+          "tp": 79,
+          "fp": 117,
+          "positives": 402,
+          "false_bursts": 18,
+          "windows": 2,
+          "hit": 2
+        },
+        "rds_cpu_utilization_cc0c53.csv": {
+          "n": 3888,
+          "tp": 29,
+          "fp": 169,
+          "positives": 330,
+          "false_bursts": 25,
+          "windows": 2,
+          "hit": 2
+        },
+        "cpu_utilization_asg_misconfiguration.csv": {
+          "n": 17978,
+          "tp": 126,
+          "fp": 678,
+          "positives": 1499,
+          "false_bursts": 108,
+          "windows": 1,
+          "hit": 1
+        }
+      }
+    }
+  },
+  "external_hashes": {
+    "realAWSCloudwatch/rds_cpu_utilization_e47b3b.csv": "6b712b922ab3b3404c5a629d64a570c390c99471ee8b9b0ff7665f553fda92c1",
+    "realAWSCloudwatch/rds_cpu_utilization_cc0c53.csv": "d5df979ef85928769a016cd0f935919d8c2a113926e21e1eb3a5001d688760e2",
+    "realKnownCause/cpu_utilization_asg_misconfiguration.csv": "58ba65dc0737cfbac11b51514476d50c438d44011232144bb8d93f392df58f9f"
+  },
+  "original_sha256": "6891b2a3c66b2f62bc3c3423243711a2b464bf748505fe98de52edc73905fbd2"
+}

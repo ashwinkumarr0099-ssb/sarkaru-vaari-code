@@ -30,9 +30,10 @@ Use the following calls from services.py. Existing dashboard calls remain compat
   order as the CMU CSV after the first three fields. These intervals apply to
   the same fixed task. Supply numeric data only. Never log or commit private
   timing data or collect users' input text.
-- `analyze_behavior("cpu", values)` takes 73 chronological CPU percentages sampled
-  every five minutes. Check the cadence before passing a value-only array.
-  This score is experimental and excluded from priority decisions.
+- `analyze_behavior("cpu", values)` takes at least 73 consecutive five-minute
+  CPU percentages. Supply longer histories for adaptive alert filtering.
+  Use `analyze_cpu_series(readings)` to check timestamps and group alerts.
+  See [CPU.md](CPU.md) for the current advisory policy and its limitations.
 - `review_incident(flow, activity_csv=None, observations=(), network_policy="balanced")`
   returns network prediction, matching activity rows, optional model evidence,
   flagged_sources, priority, link status and unmatched counts. Only provide
@@ -74,7 +75,7 @@ map to No flags, Review, High or Critical respectively. These are heuristic
 triage priorities. No flags does not imply safety. Inspect linked, activity and
 model_evidence to distinguish missing inputs from evaluated inputs.
 
-## Results and limitations
+## Original benchmark results and limitations
 
 | Held-out task | Model | Accuracy | Balanced accuracy | Recall | False positive rate |
 |---|---|---:|---:|---:|---:|

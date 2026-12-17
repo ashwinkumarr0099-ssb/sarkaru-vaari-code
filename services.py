@@ -196,6 +196,17 @@ def get_extended_results():
     return report
 
 
+def get_hybrid_benchmark():
+    """Eight-field network comparison using common validation recall targets."""
+    from network_hybrid import report
+    summary = report()
+    base = get_extended_results()
+    if (summary["circuit_sha256"] != base["checkpoint_sha256"]
+            or summary["features"] != base["features"] or summary["sha256"] != base["sha256"]):
+        raise ValueError("Hybrid report does not match the extended network model.")
+    return summary
+
+
 def _extended_values(record):
     if not isinstance(record, dict) or set(record) != set(EXTENDED_FEATURES):
         raise ValueError("Provide exactly " + ", ".join(EXTENDED_FEATURES) + ".")
@@ -214,9 +225,10 @@ def _extended_values(record):
 
 
 def analyze_extended(record, policy="balanced"):
-    """Score a complete eight-field connection with the standard extended VQC."""
-    if policy not in ("balanced", "conservative"):
-        raise ValueError("Choose balanced or conservative.")
+    """Score eight fields with the original VQC or an explicit hybrid policy."""
+    from network_hybrid import POLICIES
+    if policy not in ("balanced", "conservative", *POLICIES):
+        raise ValueError("Choose balanced, conservative, hybrid or hybrid_recall.")
     values = _extended_values(record)
     report = get_extended_results()
     weights = (ROOT / "extended_vqc.json").read_bytes()
@@ -226,6 +238,11 @@ def analyze_extended(record, policy="balanced"):
     if (checkpoint["features"] != report["features"] or checkpoint["sha256"] != report["sha256"]
             or not checkpoint["entangled"]):
         raise ValueError("Unexpected extended checkpoint configuration.")
+    if policy in POLICIES:
+        from network_hybrid import predict
+        start = perf_counter()
+        score, cutoff = predict(values, checkpoint, report["checkpoint_sha256"], policy)
+        return dict(_result("Hybrid VQC ring + boosting", score, cutoff, start), policy=policy)
     import numpy as np
     import qshield_reupload as qr
     cutoff = report["standard"]["models"]["VQC ring"][policy]["threshold"]

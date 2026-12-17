@@ -1,0 +1,466 @@
+{
+  "seed": 42,
+  "features": [
+    "dur",
+    "spkts",
+    "sbytes",
+    "rate",
+    "dpkts",
+    "dbytes",
+    "sttl",
+    "ct_dst_sport_ltm"
+  ],
+  "fit": 140272,
+  "validation": 35069,
+  "validation_targets": {
+    "hybrid": 95,
+    "hybrid_recall": 96
+  },
+  "models": {
+    "VQC ring": {
+      "hybrid": {
+        "threshold": 0.6249566674232483,
+        "validation": {
+          "accuracy": 0.9159656676837092,
+          "precision": 0.928203029062628,
+          "recall": 0.9500188529054422,
+          "f1": 0.9389842439802066,
+          "false_positive_rate": 0.15660714285714286,
+          "tp": 22676,
+          "fp": 1754,
+          "tn": 9446,
+          "fn": 1193,
+          "balanced_accuracy": 0.8967058550241497
+        },
+        "test": {
+          "accuracy": 0.8311106252732838,
+          "precision": 0.7825711665377907,
+          "recall": 0.959984117179917,
+          "f1": 0.8622462626682914,
+          "false_positive_rate": 0.3267837837837838,
+          "tp": 43518,
+          "fp": 12091,
+          "tn": 24909,
+          "fn": 1814,
+          "balanced_accuracy": 0.8166001666980667
+        },
+        "novel": {
+          "accuracy": 0.7621883656509695,
+          "precision": 0.6605937707930674,
+          "recall": 0.9410092074381657,
+          "f1": 0.7762533276244019,
+          "false_positive_rate": 0.37739571589627957,
+          "tp": 20849,
+          "fp": 10712,
+          "tn": 17672,
+          "fn": 1307,
+          "balanced_accuracy": 0.7818067457709431
+        }
+      },
+      "hybrid_recall": {
+        "threshold": 0.5814802050590515,
+        "validation": {
+          "accuracy": 0.9168781544954233,
+          "precision": 0.9211351394806656,
+          "recall": 0.9600737358079517,
+          "f1": 0.940201448294254,
+          "false_positive_rate": 0.17517857142857143,
+          "tp": 22916,
+          "fp": 1962,
+          "tn": 9238,
+          "fn": 953,
+          "balanced_accuracy": 0.8924475821896902
+        },
+        "test": {
+          "accuracy": 0.8226570470776855,
+          "precision": 0.7691027863885532,
+          "recall": 0.9687417276978735,
+          "f1": 0.8574552625669963,
+          "false_positive_rate": 0.3563243243243243,
+          "tp": 43915,
+          "fp": 13184,
+          "tn": 23816,
+          "fn": 1417,
+          "balanced_accuracy": 0.8062087016867746
+        },
+        "novel": {
+          "accuracy": 0.749624060150376,
+          "precision": 0.6442231801347823,
+          "recall": 0.9578443762411988,
+          "f1": 0.7703364913426984,
+          "false_positive_rate": 0.4129086809470124,
+          "tp": 21222,
+          "fp": 11720,
+          "tn": 16664,
+          "fn": 934,
+          "balanced_accuracy": 0.7724678476470932
+        }
+      },
+      "balanced": {
+        "threshold": 0.6278688311576843,
+        "test": {
+          "accuracy": 0.8314992955351503,
+          "precision": 0.7832255973495147,
+          "recall": 0.9595429277331686,
+          "f1": 0.8624651776065987,
+          "false_positive_rate": 0.32537837837837835,
+          "tp": 43498,
+          "fp": 12039,
+          "tn": 24961,
+          "fn": 1834,
+          "balanced_accuracy": 0.8170822746773951
+        },
+        "novel": {
+          "accuracy": 0.7628215275029679,
+          "precision": 0.6614690844421861,
+          "recall": 0.9401065174219173,
+          "f1": 0.7765495386336099,
+          "false_positive_rate": 0.37556369785794813,
+          "tp": 20829,
+          "fp": 10660,
+          "tn": 17724,
+          "fn": 1327,
+          "balanced_accuracy": 0.7822714097819846
+        }
+      }
+    },
+    "Boosting": {
+      "hybrid": {
+        "threshold": 0.6268775749054493,
+        "validation": {
+          "accuracy": 0.9400895377683994,
+          "precision": 0.9614601882472653,
+          "recall": 0.9500607482508693,
+          "f1": 0.9557264777157307,
+          "false_positive_rate": 0.08116071428571428,
+          "tp": 22677,
+          "fp": 909,
+          "tn": 10291,
+          "fn": 1192,
+          "balanced_accuracy": 0.9344500169825776
+        },
+        "test": {
+          "accuracy": 0.893480056357188,
+          "precision": 0.8643956306809122,
+          "recall": 0.9566090179122916,
+          "f1": 0.9081675392670157,
+          "false_positive_rate": 0.18386486486486486,
+          "tp": 43365,
+          "fp": 6803,
+          "tn": 30197,
+          "fn": 1967,
+          "balanced_accuracy": 0.8863720765237133
+        },
+        "novel": {
+          "accuracy": 0.8608626830233479,
+          "precision": 0.7938981733385153,
+          "recall": 0.921962448095324,
+          "f1": 0.8531512341811803,
+          "false_positive_rate": 0.1868306087936866,
+          "tp": 20427,
+          "fp": 5303,
+          "tn": 23081,
+          "fn": 1729,
+          "balanced_accuracy": 0.8675659196508188
+        }
+      },
+      "hybrid_recall": {
+        "threshold": 0.5858148171508412,
+        "validation": {
+          "accuracy": 0.9423422395848186,
+          "precision": 0.9553545374963525,
+          "recall": 0.960157526498806,
+          "f1": 0.957750010447574,
+          "false_positive_rate": 0.095625,
+          "tp": 22918,
+          "fp": 1071,
+          "tn": 10129,
+          "fn": 951,
+          "balanced_accuracy": 0.932266263249403
+        },
+        "test": {
+          "accuracy": 0.8834110673857066,
+          "precision": 0.8449863870706135,
+          "recall": 0.9653445689579105,
+          "f1": 0.9011645267243953,
+          "false_positive_rate": 0.21697297297297297,
+          "tp": 43761,
+          "fp": 8028,
+          "tn": 28972,
+          "fn": 1571,
+          "balanced_accuracy": 0.8741857979924688
+        },
+        "novel": {
+          "accuracy": 0.8445191927186387,
+          "precision": 0.7614085125054849,
+          "recall": 0.9398357104170428,
+          "f1": 0.8412653522947641,
+          "false_positive_rate": 0.22988303269447577,
+          "tp": 20823,
+          "fp": 6525,
+          "tn": 21859,
+          "fn": 1333,
+          "balanced_accuracy": 0.8549763388612835
+        }
+      },
+      "balanced": {
+        "threshold": 0.6737421922928495,
+        "test": {
+          "accuracy": 0.901593548073653,
+          "precision": 0.8828198905935096,
+          "recall": 0.9469690285008383,
+          "f1": 0.9137699823325316,
+          "false_positive_rate": 0.154,
+          "tp": 42928,
+          "fp": 5698,
+          "tn": 31302,
+          "fn": 2404,
+          "balanced_accuracy": 0.8964845142504192
+        },
+        "novel": {
+          "accuracy": 0.873624851602691,
+          "precision": 0.8251206135829451,
+          "recall": 0.9031413612565445,
+          "f1": 0.8623699010925076,
+          "false_positive_rate": 0.1494151634723788,
+          "tp": 20010,
+          "fp": 4241,
+          "tn": 24143,
+          "fn": 2146,
+          "balanced_accuracy": 0.8768630988920828
+        }
+      }
+    },
+    "Hybrid": {
+      "hybrid": {
+        "threshold": 0.6463766295116136,
+        "validation": {
+          "accuracy": 0.9402035986198637,
+          "precision": 0.9616624257845632,
+          "recall": 0.9500188529054422,
+          "f1": 0.9558051802988472,
+          "false_positive_rate": 0.08071428571428571,
+          "tp": 22676,
+          "fp": 904,
+          "tn": 10296,
+          "fn": 1193,
+          "balanced_accuracy": 0.9346522835955783
+        },
+        "test": {
+          "accuracy": 0.8944274401204878,
+          "precision": 0.868226402958675,
+          "recall": 0.9528809670872673,
+          "f1": 0.9085860922973371,
+          "false_positive_rate": 0.1771891891891892,
+          "tp": 43196,
+          "fp": 6556,
+          "tn": 30444,
+          "fn": 2136,
+          "balanced_accuracy": 0.887845888949039
+        },
+        "novel": {
+          "accuracy": 0.8638899881282153,
+          "precision": 0.8026227170080424,
+          "recall": 0.9143798519588373,
+          "f1": 0.8548642319134122,
+          "false_positive_rate": 0.17552142051860203,
+          "tp": 20259,
+          "fp": 4982,
+          "tn": 23402,
+          "fn": 1897,
+          "balanced_accuracy": 0.8694292157201177
+        },
+        "changes": {
+          "false_alerts_removed": 6956,
+          "new_false_alerts": 1473,
+          "newly_caught": 1291,
+          "newly_missed": 1593,
+          "families": {
+            "Analysis": {
+              "attacks": 677,
+              "baseline": 675,
+              "caught": 635,
+              "novel_attacks": 333,
+              "novel_caught": 291
+            },
+            "Backdoor": {
+              "attacks": 583,
+              "baseline": 567,
+              "caught": 580,
+              "novel_attacks": 359,
+              "novel_caught": 357
+            },
+            "DoS": {
+              "attacks": 4089,
+              "baseline": 3915,
+              "caught": 3983,
+              "novel_attacks": 1637,
+              "novel_caught": 1545
+            },
+            "Exploits": {
+              "attacks": 11132,
+              "baseline": 10619,
+              "caught": 10854,
+              "novel_attacks": 8711,
+              "novel_caught": 8459
+            },
+            "Fuzzers": {
+              "attacks": 6062,
+              "baseline": 5059,
+              "caught": 4471,
+              "novel_attacks": 4772,
+              "novel_caught": 3372
+            },
+            "Generic": {
+              "attacks": 18871,
+              "baseline": 18808,
+              "caught": 18831,
+              "novel_attacks": 4107,
+              "novel_caught": 4069
+            },
+            "Reconnaissance": {
+              "attacks": 3496,
+              "baseline": 3455,
+              "caught": 3481,
+              "novel_attacks": 1914,
+              "novel_caught": 1902
+            },
+            "Shellcode": {
+              "attacks": 378,
+              "baseline": 366,
+              "caught": 319,
+              "novel_attacks": 282,
+              "novel_caught": 225
+            },
+            "Worms": {
+              "attacks": 44,
+              "baseline": 34,
+              "caught": 42,
+              "novel_attacks": 41,
+              "novel_caught": 39
+            }
+          }
+        }
+      },
+      "hybrid_recall": {
+        "threshold": 0.6015164494469828,
+        "validation": {
+          "accuracy": 0.9429125438421397,
+          "precision": 0.9562659099444978,
+          "recall": 0.9600318404625247,
+          "f1": 0.958145174778391,
+          "false_positive_rate": 0.09357142857142857,
+          "tp": 22915,
+          "fp": 1048,
+          "tn": 10152,
+          "fn": 954,
+          "balanced_accuracy": 0.9332302059455481
+        },
+        "test": {
+          "accuracy": 0.8852329592382063,
+          "precision": 0.848060992880284,
+          "recall": 0.9643298332303891,
+          "f1": 0.9024659626957339,
+          "false_positive_rate": 0.21167567567567566,
+          "tp": 43715,
+          "fp": 7832,
+          "tn": 29168,
+          "fn": 1617,
+          "balanced_accuracy": 0.8763270787773567
+        },
+        "novel": {
+          "accuracy": 0.8492283339928769,
+          "precision": 0.769284920340867,
+          "recall": 0.9371276403682975,
+          "f1": 0.8449517763398853,
+          "false_positive_rate": 0.21938416009019165,
+          "tp": 20763,
+          "fp": 6227,
+          "tn": 22157,
+          "fn": 1393,
+          "balanced_accuracy": 0.858871740139053
+        },
+        "changes": {
+          "false_alerts_removed": 5842,
+          "new_false_alerts": 1635,
+          "newly_caught": 1387,
+          "newly_missed": 1170,
+          "families": {
+            "Analysis": {
+              "attacks": 677,
+              "baseline": 675,
+              "caught": 637,
+              "novel_attacks": 333,
+              "novel_caught": 293
+            },
+            "Backdoor": {
+              "attacks": 583,
+              "baseline": 567,
+              "caught": 581,
+              "novel_attacks": 359,
+              "novel_caught": 358
+            },
+            "DoS": {
+              "attacks": 4089,
+              "baseline": 3915,
+              "caught": 4009,
+              "novel_attacks": 1637,
+              "novel_caught": 1569
+            },
+            "Exploits": {
+              "attacks": 11132,
+              "baseline": 10619,
+              "caught": 10914,
+              "novel_attacks": 8711,
+              "novel_caught": 8516
+            },
+            "Fuzzers": {
+              "attacks": 6062,
+              "baseline": 5059,
+              "caught": 4840,
+              "novel_attacks": 4772,
+              "novel_caught": 3735
+            },
+            "Generic": {
+              "attacks": 18871,
+              "baseline": 18808,
+              "caught": 18857,
+              "novel_attacks": 4107,
+              "novel_caught": 4093
+            },
+            "Reconnaissance": {
+              "attacks": 3496,
+              "baseline": 3455,
+              "caught": 3489,
+              "novel_attacks": 1914,
+              "novel_caught": 1910
+            },
+            "Shellcode": {
+              "attacks": 378,
+              "baseline": 366,
+              "caught": 344,
+              "novel_attacks": 282,
+              "novel_caught": 248
+            },
+            "Worms": {
+              "attacks": 44,
+              "baseline": 34,
+              "caught": 44,
+              "novel_attacks": 41,
+              "novel_caught": 41
+            }
+          }
+        }
+      }
+    }
+  },
+  "sha256": [
+    "0ebd9eb06d53ae223fbe7948737985e851e00e9c20140508d653de4b1655fdd6",
+    "7ec02e7e44d72bd265716b33fda0c7f2188b658e3a4ae1aa2c4b306134cd818c"
+  ],
+  "circuit_sha256": "5093058bbe8b616e90c3f47e50661e52079e6b79c4fd7641cc99a53a4f8997ee",
+  "trees_sha256": "0cdda81f34f722a1431709aa75ad037a943a3021518a050f201b218336d50acd",
+  "test": 82332,
+  "attacks": 45332,
+  "novel": 50540
+}

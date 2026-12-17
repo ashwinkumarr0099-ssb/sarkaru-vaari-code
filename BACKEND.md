@@ -4,6 +4,85 @@ Use `services.py` as the public Python interface. Saved network, typing and CPU
 models run offline without the training CSVs. No traffic capture, automatic
 blocking, network server or UI is required.
 
+## Optional local HTTP API
+
+Run these commands on the machine hosting the frontend. On a new checkout
+use a Python 3.12 environment and install `requirements-api.txt` first.
+
+```powershell
+python backend_api.py
+```
+
+From another terminal, check the service and send a synthetic input.
+
+```powershell
+$base = "http://127.0.0.1:8765/v1"
+Invoke-RestMethod "$base/health"
+$body = @{
+    policy = "auto"
+    explain = $true
+    record = @{ dur = 0.25; spkts = 10; sbytes = 840; rate = 76; dpkts = 8; dbytes = 960; sttl = 62; ct_dst_sport_ltm = 1 }
+} | ConvertTo-Json -Depth 4
+Invoke-RestMethod "$base/network" -Method Post -ContentType "application/json" -Body $body
+```
+
+Use Ctrl+C in the server terminal to stop. Each teammate runs a separate
+local copy. A Python frontend can import services directly. For a browser
+frontend, call the API via a local server-side client or a same-origin proxy
+that validates the browser origin and uses the loopback Host header upstream.
+Browser requests across origins are rejected. There is no authentication.
+Keep this demo on loopback and use pseudonyms. The server disables access
+logging. Do not send raw credentials, packet captures or identifying data.
+
+| Method and path under /v1 | Input or result |
+|---|---|
+| GET /health | Process status and interface version |
+| GET /network/options | Supported input fields and policies |
+| GET /benchmarks/network | Standard network comparisons |
+| GET /benchmarks/robustness | Known-family errors and separate withheld-family results |
+| GET /benchmarks/activity | Typing and CPU comparisons |
+| GET /benchmarks/cpu | CPU alert policy tests |
+| POST /network | record, optional policy, explain and reference |
+| POST /network/csv | content as CSV text, optional policy |
+| POST /activity/csv | content as CSV text per [ACTIVITY.md](ACTIVITY.md). Results include supplied pseudonyms |
+| POST /behavior | kind and values, plus reference for typing per [BEHAVIOR.md](BEHAVIOR.md) |
+| POST /cpu | readings and optional policy per [CPU.md](CPU.md) |
+| POST /incident | flow, optional activity_csv, observations, network_policy, explain and reference. Returns the redacted incident |
+
+POST an application/json object up to 5,000,000 bytes including JSON overhead.
+Check HTTP status before reading results. Invalid JSON or duplicate keys return
+400, oversized requests 413, unsupported media 415 and invalid fields 422.
+Run `python -m unittest test_backend_api test_network_csv -v` to check the
+interface on a temporary loopback port and test CSV import.
+
+## Network CSV and evaluation
+
+Use `services.analyze_network_csv(content, policy="auto")` for UTF-8 bytes or
+text up to 5 MB and 10,000 rows. Supply four or eight numeric columns in any
+order. Remove identifiers, timestamps, attack categories and labels. Both
+examples below use synthetic values in the eight-column format.
+
+```csv
+dur,spkts,sbytes,rate,dpkts,dbytes,sttl,ct_dst_sport_ltm
+0.25,10,840,76,8,960,62,1
+0.42,12,1064,50,9,2100,31,2
+```
+
+The entire upload is validated before scoring. A successful result includes
+model, policy, threshold, total, flagged and results in input order. Each result
+contains a row number (header counts as row 1), prediction and score. Flagged
+counts are model alerts. Only labelled evaluations can measure false positives.
+
+`services.get_robustness_benchmark()` summarizes recorded experiments.
+`known_families` ranks hybrid misses by family. In the high-recall policy,
+Fuzzers account for 1,222 of 1,617 misses on the standard split.
+`withheld_families` reports separate retraining experiments for the VQC
+and classical boosting only. Each attack contributes once to pooled recall.
+Mean false positive rate averages the nine rates because normal records recur.
+The novel subset excludes exact input combinations seen in fit or validation.
+It does not establish performance on unseen attack families. No complete
+hybrid family holdout result is available.
+
 ## Run the backend check
 
 Use Python 3.12 in the project environment. On a fresh checkout install

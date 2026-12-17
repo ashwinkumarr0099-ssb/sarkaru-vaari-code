@@ -216,6 +216,12 @@ def get_hybrid_benchmark():
     return summary
 
 
+def get_robustness_benchmark():
+    """Separate known-family errors from genuine family exclusion experiments."""
+    from robustness import audit
+    return audit(get_extended_results(), get_hybrid_benchmark())
+
+
 def _network_predictor(fields, policy):
     """Return one verified model, threshold and row scorer for the entire request."""
     import numpy as np
@@ -261,6 +267,30 @@ def predict_network(record, policy="balanced", *, explain=False, reference=None)
     if explain:
         result["explanation"] = attribution(fields, values, reference, predict_rows, score)
     return result
+
+
+def analyze_network_csv(content, policy="balanced"):
+    """Score one validated four- or eight-column upload. Never open a supplied path."""
+    from network_csv import parse_flows
+    fields, policy, values = parse_flows(content, policy)
+    name, cutoff, predict = _network_predictor(fields, policy)
+    if not isfinite(cutoff) or not 0 <= cutoff <= 1:
+        raise ValueError("Invalid network decision threshold.")
+    scores = predict(values)
+    if len(scores) != len(values) or not all(isfinite(s) for s in scores):
+        raise RuntimeError("Invalid network batch scores.")
+    results = []
+    for i, score in enumerate(scores):
+        # Single-record VQC inference can round differently near a cutoff.
+        if abs(float(score) - cutoff) < 1e-5:
+            score = predict([values[i]])[0]
+        if not isfinite(score):
+            raise RuntimeError("Invalid network score.")
+        results.append(dict(row=i + 2, score=float(score),
+                            prediction="Attack" if score >= cutoff else "Normal"))
+    flagged = sum(r["prediction"] == "Attack" for r in results)
+    return dict(model=name, policy=policy, threshold=cutoff, training_dataset="UNSW-NB15",
+                source="supplied", total=len(results), flagged=flagged, results=results)
 
 
 def analyze_extended(record, policy="balanced"):

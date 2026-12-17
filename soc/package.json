@@ -1,0 +1,21 @@
+{
+  "private": true,
+  "scripts": {
+    "dev": "next dev --webpack -H 127.0.0.1",
+    "build": "next build --webpack",
+    "start": "next start -H 127.0.0.1"
+  },
+  "dependencies": {
+    "next": "16.5.3",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "framer-motion": "^12",
+    "@react-three/fiber": "^9",
+    "three": "^0.180.0",
+    "lucide-react": "^0.545.0",
+    "tailwindcss": "^4",
+    "@tailwindcss/postcss": "^4",
+    "world-atlas": "^2",
+    "topojson-client": "^3"
+  }
+}

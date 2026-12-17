@@ -6,7 +6,26 @@ QShield helps an analyst investigate suspicious network traffic alongside user
 and host activity. It compares classical boosting with a four-qubit simulated
 variational classifier and a hybrid model. All decisions are for review.
 
-## Quick start
+## Run the interactive dashboard
+
+From the repository root, run these commands in a Python 3.12 environment.
+
+```powershell
+python -m pip install -r requirements-soc.txt
+python soc_server.py
+```
+
+Open [QShield](http://127.0.0.1:8765/) in Chrome and leave the terminal open.
+Select **Inspect row** for row **399**, compare the hybrid and classical
+decisions, then select **Reveal dataset label**. Try **2** for a false alarm
+and **255** for a missed attack.
+
+The local React dashboard includes five saved cases. With the [verified test
+CSV](UNSW.md), it shows 16 sample flows and accepts all 82,332 test IDs.
+The map locations are illustrative and the simulator uses synthetic scenarios.
+See the [dashboard walkthrough](soc/README.md) for the circuit and benchmarks.
+
+## Command-line walkthrough
 
 From the project directory, use Python 3.12 with the backend dependencies.
 For a fresh environment run `python -m pip install -r requirements-backend.txt` once.
